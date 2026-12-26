@@ -1,0 +1,2412 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>منشئ الأسئلة الامتحانية</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;500;600;700;800&family=Tajawal:wght@400;500;700&display=swap');
+
+:root{
+  --accent:#4f46e5;
+  --accent-2:#4338ca;
+  --accent-grad:linear-gradient(135deg,#4f46e5,#7c3aed);
+  --accent-soft:#eef2ff;
+  --bg:#f2f4f8;
+  --surface:#ffffff;
+  --surface-2:#f6f7fb;
+  --glass:rgba(255,255,255,0.82);
+  --border:rgba(15,23,42,.08);
+  --border-strong:rgba(15,23,42,.14);
+  --text:#0f172a;
+  --muted:#64748b;
+  --ok:#16a34a;
+  --ok-soft:#dcfce7;
+  --warn:#d97706;
+  --warn-soft:#fef3c7;
+  --danger:#dc2626;
+  --danger-soft:#fee2e2;
+  --radius:18px;
+  --radius-sm:12px;
+  --shadow:0 2px 10px rgba(15,23,42,.04),0 12px 28px rgba(15,23,42,.06);
+  --shadow-lg:0 16px 48px rgba(15,23,42,.18);
+  --safe-top:env(safe-area-inset-top, 0px);
+  --safe-bottom:env(safe-area-inset-bottom, 0px);
+  --topbar-h:58px;
+  --bottomnav-h:68px;
+
+  /* Paper vars (NEVER change in dark mode) */
+  --paper-font:'Amiri','Times New Roman',serif;
+  --header-color:#000000;
+  --note-color:#991b1b;
+  --q-title-color:#1e3a8a;
+  --q-body-color:#000000;
+  --q-font-size:16.5px;
+}
+
+[data-theme="dark"]{
+  --accent:#818cf8;
+  --accent-2:#6366f1;
+  --accent-soft:#1e1b4b;
+  --bg:#090d16;
+  --surface:#131926;
+  --surface-2:#1c2436;
+  --glass:rgba(19,25,38,0.82);
+  --border:rgba(255,255,255,.09);
+  --border-strong:rgba(255,255,255,.16);
+  --text:#f1f5f9;
+  --muted:#94a3b8;
+  --ok-soft:rgba(22,163,74,.18);
+  --warn-soft:rgba(217,119,6,.18);
+  --danger-soft:rgba(220,38,38,.18);
+  --shadow:0 2px 12px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.4);
+  --shadow-lg:0 20px 60px rgba(0,0,0,.6);
+}
+
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:'Cairo',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  font-size:14px;
+  display:flex;
+  flex-direction:column;
+  overscroll-behavior:none;
+}
+button,input,select,textarea{font-family:inherit}
+button{cursor:pointer;border:none;background:none;color:inherit;transition:transform .12s ease,background .15s ease,border-color .15s ease,opacity .15s ease}
+button:active{transform:scale(.97)}
+button[disabled]{opacity:.4;pointer-events:none}
+svg.ic{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+svg.ic-sm{width:16px;height:16px}
+svg.ic-lg{width:24px;height:24px}
+
+input,select,textarea{
+  width:100%;
+  padding:11px 13px;
+  border:1px solid var(--border-strong);
+  border-radius:var(--radius-sm);
+  background:var(--surface);
+  color:var(--text);
+  font-size:14px;
+  transition:border-color .15s,box-shadow .15s;
+}
+input:focus,select:focus,textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 20%,transparent);
+}
+textarea{resize:vertical;min-height:76px;line-height:1.65}
+input[type=color]{padding:2px;height:38px;width:48px;cursor:pointer;flex-shrink:0;border-radius:10px}
+input[type=file]{font-size:12.5px;padding:8px}
+label.f{display:block;font-size:12px;font-weight:700;color:var(--muted);margin-bottom:5px}
+.hidden{display:none!important}
+
+/* ===== Top Glass Bar ===== */
+.topbar{
+  position:sticky;
+  top:0;
+  z-index:60;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  padding:calc(8px + var(--safe-top)) 14px 8px;
+  min-height:calc(var(--topbar-h) + var(--safe-top));
+  background:var(--glass);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+  border-bottom:1px solid var(--border);
+  flex-shrink:0;
+}
+.brand{display:flex;align-items:center;gap:9px;min-width:0}
+.brand .mark{
+  width:36px;height:36px;border-radius:11px;
+  background:var(--accent-grad);color:#fff;
+  display:grid;place-items:center;flex-shrink:0;
+  box-shadow:0 4px 14px rgba(79,70,229,.35);
+}
+.brand b{font-size:14.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.spacer{flex:1;min-width:4px}
+.seg{
+  display:inline-flex;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:999px;
+  padding:3px;
+  gap:2px;
+  flex-shrink:0;
+}
+.seg button{
+  padding:6px 11px;
+  border-radius:999px;
+  font-size:12px;
+  font-weight:700;
+  color:var(--muted);
+  white-space:nowrap;
+}
+.seg button.on{
+  background:var(--surface);
+  color:var(--accent);
+  box-shadow:0 2px 6px rgba(15,23,42,.1);
+}
+[data-theme="dark"] .seg button.on{
+  background:var(--accent);
+  color:#fff;
+}
+.icon-circle{
+  width:38px;height:38px;border-radius:999px;
+  display:grid;place-items:center;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  color:var(--text);
+  flex-shrink:0;
+}
+.icon-circle:hover{border-color:var(--accent);color:var(--accent)}
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+  border-radius:999px;padding:10px 16px;
+  font-weight:700;font-size:13px;white-space:nowrap;
+  border:1px solid transparent;min-height:42px;
+}
+.btn-primary{
+  background:var(--accent-grad);color:#fff;
+  box-shadow:0 4px 14px rgba(79,70,229,.3);
+}
+.btn-ghost{background:var(--surface);color:var(--text);border-color:var(--border-strong)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-soft{background:var(--accent-soft);color:var(--accent)}
+.btn-danger{background:var(--danger-soft);color:var(--danger)}
+.btn-ok{background:var(--ok-soft);color:var(--ok)}
+.btn-sm{padding:6px 12px;font-size:12px;min-height:34px;border-radius:10px}
+.btn-block{width:100%}
+.btn-export{padding:8px 13px;min-height:38px;font-size:12.5px}
+
+/* ===== Main Shell ===== */
+.app-shell{
+  flex:1;
+  min-height:0;
+  display:flex;
+  position:relative;
+  overflow:hidden;
+}
+.panel{
+  flex:1;
+  min-width:0;
+  min-height:0;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  padding:14px 14px calc(var(--bottomnav-h) + var(--safe-bottom) + 92px);
+}
+.tab{display:none;animation:fadeUp .22s ease}
+.tab.on{display:block}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* ===== Cards & Helpers ===== */
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:15px;
+  margin-bottom:13px;
+  box-shadow:var(--shadow);
+}
+.card h3{
+  font-size:14px;font-weight:800;margin-bottom:12px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+}
+.card h3 .title-ic{display:inline-flex;align-items:center;gap:7px;color:var(--text)}
+.card h3 .title-ic svg{color:var(--accent)}
+.row{display:flex;gap:10px;margin-bottom:10px;align-items:flex-end}
+.row:last-child{margin-bottom:0}
+.row>*{flex:1;min-width:0}
+.row.nogrow>*{flex:none}
+.inline{display:flex;align-items:center;gap:8px}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.6;margin-top:6px}
+
+/* ===== Summary Card (Questions Tab) ===== */
+.summary-card{
+  background:var(--accent-grad);
+  color:#fff;
+  border:none;
+  border-radius:20px;
+  padding:16px;
+  margin-bottom:14px;
+  box-shadow:0 10px 26px rgba(79,70,229,.28);
+}
+.summary-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
+.summary-title{font-size:16px;font-weight:800;line-height:1.35}
+.summary-sub{font-size:12px;opacity:.88;margin-top:3px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.summary-pill{
+  display:inline-flex;align-items:center;gap:4px;
+  background:rgba(255,255,255,.2);
+  padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;
+}
+.summary-badge{
+  background:#fff;color:#0f172a;
+  padding:6px 13px;border-radius:999px;
+  font-weight:800;font-size:12.5px;white-space:nowrap;
+  box-shadow:0 4px 12px rgba(0,0,0,.15);
+}
+.summary-badge.perfect{background:#dcfce7;color:#166534}
+.summary-badge.over{background:#fee2e2;color:#991b1b}
+.summary-acts{
+  display:flex;gap:8px;margin-top:14px;flex-wrap:wrap;
+}
+.summary-acts button{
+  flex:1;min-width:110px;
+  background:rgba(255,255,255,.18);
+  color:#fff;border:1px solid rgba(255,255,255,.24);
+  border-radius:12px;padding:9px 12px;
+  font-size:12.5px;font-weight:700;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;
+}
+.summary-acts button:hover{background:rgba(255,255,255,.28)}
+
+/* ===== Question Cards ===== */
+.qcard{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:16px;
+  padding:13px;
+  margin-bottom:10px;
+  box-shadow:var(--shadow);
+  transition:border-color .15s,box-shadow .15s;
+}
+.qcard.editing{
+  border-color:var(--accent);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.qcard-top{display:flex;align-items:flex-start;gap:10px;cursor:pointer}
+.qcard-no{
+  width:32px;height:32px;border-radius:10px;
+  background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;font-weight:800;font-size:13px;flex-shrink:0;
+}
+.qcard-info{flex:1;min-width:0}
+.qcard-title{font-weight:800;font-size:14px;line-height:1.4;color:var(--text);word-break:break-word}
+.qcard-meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;align-items:center}
+.chip{
+  display:inline-flex;align-items:center;gap:4px;
+  padding:3px 9px;border-radius:999px;font-size:11px;font-weight:700;
+  background:var(--surface-2);color:var(--muted);border:1px solid var(--border);
+}
+.chip-mark{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.chip-img{background:var(--ok-soft);color:var(--ok);border-color:transparent}
+.qcard-acts{
+  display:flex;align-items:center;gap:6px;
+  margin-top:11px;padding-top:10px;border-top:1px solid var(--border);
+}
+.qact{
+  flex:1;height:36px;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--border);
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  font-size:12px;font-weight:700;color:var(--text);
+}
+.qact:hover{border-color:var(--accent);color:var(--accent)}
+.qact.del{color:var(--danger);background:var(--danger-soft);border-color:transparent}
+
+.empty-state{
+  text-align:center;
+  background:var(--surface);
+  border:1.5px dashed var(--border-strong);
+  border-radius:20px;
+  padding:32px 18px;
+}
+.empty-state .ic-wrap{
+  width:56px;height:56px;border-radius:16px;
+  background:var(--accent-soft);color:var(--accent);
+  display:grid;place-items:center;margin:0 auto 12px;
+}
+.empty-state h4{font-size:15px;font-weight:800;margin-bottom:6px}
+.empty-state p{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.6}
+.empty-state .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+
+/* ===== FAB ===== */
+.fab{
+  position:fixed;
+  inset-inline-start:16px;
+  bottom:calc(var(--bottomnav-h) + var(--safe-bottom) + 14px);
+  z-index:45;
+  height:52px;padding:0 20px;border-radius:999px;
+  background:var(--accent-grad);color:#fff;
+  font-weight:800;font-size:14px;
+  display:inline-flex;align-items:center;gap:8px;
+  box-shadow:0 10px 26px rgba(79,70,229,.42);
+}
+
+/* ===== Bottom Navigation Bar (5 tabs) ===== */
+.bottom-nav{
+  position:fixed;
+  left:0;right:0;bottom:0;
+  z-index:55;
+  display:flex;align-items:center;justify-content:space-around;
+  height:calc(var(--bottomnav-h) + var(--safe-bottom));
+  padding:6px 6px calc(6px + var(--safe-bottom));
+  background:var(--glass);
+  backdrop-filter:blur(20px);
+  -webkit-backdrop-filter:blur(20px);
+  border-top:1px solid var(--border);
+}
+.bnav-btn{
+  flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:3px;height:54px;border-radius:14px;color:var(--muted);
+  font-size:11px;font-weight:700;position:relative;
+}
+.bnav-btn .pill{
+  width:46px;height:28px;border-radius:999px;
+  display:grid;place-items:center;transition:background .18s ease,color .18s ease;
+  position:relative;
+}
+.bnav-btn.on{color:var(--accent)}
+.bnav-btn.on .pill{background:var(--accent-soft);color:var(--accent)}
+.bnav-badge{
+  position:absolute;top:-2px;inset-inline-start:2px;
+  min-width:17px;height:17px;padding:0 4px;border-radius:999px;
+  background:var(--accent);color:#fff;font-size:10px;font-weight:800;
+  display:grid;place-items:center;border:2px solid var(--surface);
+}
+
+/* ===== Preview Stage ===== */
+.view-preview{
+  display:none;
+  flex-direction:column;
+  flex:1;
+  min-width:0;
+  min-height:0;
+  overflow:hidden;
+  background:var(--bg);
+}
+.view-preview.on{display:flex}
+.stage-bar{
+  display:flex;align-items:center;gap:8px;
+  padding:9px 12px;
+  background:var(--surface);
+  border-bottom:1px solid var(--border);
+  overflow-x:auto;
+  flex-shrink:0;
+}
+.stage-bar::-webkit-scrollbar{display:none}
+.zoom{display:inline-flex;align-items:center;gap:4px;flex-shrink:0}
+.zoom span{min-width:44px;text-align:center;font-weight:800;font-size:12px}
+.zbtn{
+  width:34px;height:34px;border-radius:10px;
+  background:var(--surface-2);border:1px solid var(--border);
+  display:grid;place-items:center;font-weight:800;font-size:16px;
+}
+.pages-info{
+  background:var(--accent-soft);color:var(--accent);
+  padding:5px 11px;border-radius:999px;font-size:11.5px;font-weight:800;white-space:nowrap;
+}
+.warn-pill{
+  margin:8px 12px 0;
+  background:var(--warn-soft);color:var(--warn);
+  border:1px solid color-mix(in srgb,var(--warn) 35%,transparent);
+  padding:8px 13px;border-radius:12px;font-size:12px;font-weight:700;
+  text-align:center;flex-shrink:0;
+}
+.stage-scroll{
+  flex:1;
+  overflow:auto;
+  padding:18px 14px calc(var(--bottomnav-h) + var(--safe-bottom) + 74px);
+  background:radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--muted) 22%,transparent) 1px,transparent 0) 0 0/18px 18px;
+}
+.paper-holder{margin:0 auto;position:relative}
+.paper-holder .paper{position:absolute;top:0;left:0;transform-origin:top left}
+.paper.screen-hidden{display:none!important}
+
+.pager{
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  margin:16px auto 4px;padding:8px 12px;
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:14px;width:fit-content;max-width:100%;
+  box-shadow:var(--shadow);flex-wrap:wrap;
+}
+.pager-nums{display:inline-flex;align-items:center;gap:5px;flex-wrap:wrap}
+.pager-nums button{
+  border:1px solid var(--border);background:var(--surface-2);color:var(--text);
+  padding:6px 12px;border-radius:9px;font-size:12px;font-weight:700;
+}
+.pager-nums button.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+.preview-quick-export{
+  display:flex;gap:8px;justify-content:center;flex-wrap:wrap;
+  padding:10px 12px calc(var(--bottomnav-h) + var(--safe-bottom) + 10px);
+  background:var(--surface);border-top:1px solid var(--border);
+  flex-shrink:0;
+}
+.preview-quick-export button{
+  flex:1;min-width:72px;padding:8px 10px;border-radius:12px;
+  background:var(--surface-2);border:1px solid var(--border);
+  font-size:12px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;gap:5px;
+}
+.preview-quick-export button.p{background:var(--accent-grad);color:#fff;border:none}
+
+/* ===== Paper (A4 — ALWAYS PURE WHITE) ===== */
+.paper{width:210mm;height:297mm;background:#fff;color:var(--header-color);padding:8mm 10mm;box-shadow:0 12px 40px rgba(15,23,42,.22);font-family:var(--paper-font);display:flex;flex-direction:column;overflow:hidden;position:relative}
+.paper.multi{height:297mm;overflow:hidden;padding:6mm 10mm}
+.copies-root{flex:1;display:flex;flex-direction:column;justify-content:space-between;min-height:0}
+.copy-wrapper{display:flex;flex-direction:column;flex:1;min-height:0}
+.paper.copies-2 .copy-wrapper{height:48%;max-height:48%;overflow:hidden}
+.paper.copies-3 .copy-wrapper{height:31.5%;max-height:31.5%;overflow:hidden}
+.cut-line{border-top:1.5px dashed #64748b;margin:3mm 0;position:relative;height:0;text-align:center}
+.cut-line::after{content:"✂";position:relative;top:-11px;background:#fff;padding:0 6px;font-size:12px;color:#64748b}
+.page-frame{flex:1;display:flex;flex-direction:column;justify-content:space-between;padding:7mm 9mm;min-height:0}
+.paper.multi .page-frame{padding:3.5mm 6mm}
+.frame-single{border:2px solid var(--header-color)}
+.frame-double{border:4px double var(--header-color)}
+.frame-dashed{border:2px dashed var(--header-color)}
+.page-top{flex:1;min-height:0}
+.exam-header{display:flex;justify-content:space-between;align-items:flex-start;font-weight:700;font-size:15.5px;line-height:1.5;margin-bottom:6px;color:var(--header-color)}
+.h-start{width:34%;display:flex;align-items:flex-start;gap:8px}
+.h-logo{width:52px;height:52px;object-fit:contain;flex-shrink:0}
+.h-school{white-space:pre-line}
+.h-center{text-align:center;width:36%}
+.h-end{width:30%;padding-inline-start:15px}
+.m-header{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:15.5px;line-height:1.4;margin-bottom:4px;color:var(--header-color)}
+.m-header .a{width:30%;text-align:start}.m-header .b{width:40%;text-align:center;font-size:16.5px}.m-header .c{width:30%;text-align:end}
+.m-footer{margin-top:8px;padding-top:4px;font-weight:700;font-size:15px;color:var(--header-color);text-align:end}
+.paper.multi .m-footer{margin-top:3px;padding-top:2px;font-size:13.5px}
+.cont-header{text-align:center;font-weight:700;font-size:17px;line-height:1.4;margin-bottom:4px;color:var(--header-color)}
+.turn-page{margin-top:10px;padding-top:6px;text-align:end;font-weight:700;font-size:15.5px;color:var(--header-color)}
+.divider{border-bottom:2px dotted var(--header-color);margin:6px 0 8px}
+.paper.multi .divider{margin:3px 0 5px}
+.exam-note{text-align:center;font-weight:700;font-size:calc(var(--q-font-size) + .5px);text-decoration:underline;margin-bottom:10px;color:var(--note-color)}
+.question-block{margin-bottom:9px;padding-bottom:7px;font-size:var(--q-font-size);line-height:1.5}
+.paper.multi .question-block{margin-bottom:4px;padding-bottom:4px;line-height:1.32}
+.question-block:last-child{border-bottom:none!important;margin-bottom:0;padding-bottom:0}
+.q-sep-dotted{border-bottom:1.5px dotted var(--header-color)}
+.q-sep-dashed{border-bottom:1.5px dashed var(--header-color)}
+.q-sep-solid{border-bottom:1.5px solid var(--header-color)}
+.q-sep-double{border-bottom:3px double var(--header-color)}
+.q-head{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.q-content{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;margin-top:2px}
+.q-text{flex:1}
+.q-img{flex-shrink:0}
+.q-img img{max-height:140px;border:1px solid #cbd5e1;padding:2px;background:#fff}
+.paper.multi .q-img img{max-height:75px}
+.q-mark{font-weight:700;white-space:nowrap;min-width:75px;text-align:end}
+.q-body{flex:1;padding-inline-end:12px}
+.free-text{padding-inline-start:15px;white-space:pre-wrap}
+.mcq-grid{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px 18px;padding-inline-start:15px;margin-top:3px}
+.mcq-item{font-weight:600}
+.v-items,.math-items{list-style:none;padding-inline-start:15px}
+.v-items li,.math-items li{margin-bottom:3px}
+.it-row{display:flex;justify-content:space-between;align-items:baseline}
+.math-items .it-row{align-items:center}
+.lbl{font-weight:700;margin-inline-end:4px}
+.ans-lines{margin:1px 0 3px;padding-inline-start:12px}
+.ans-line{height:1.9em;border-bottom:1.5px dotted #475569}
+.ans-box{margin:3px 12px 5px;border:1.5px solid #475569;border-radius:3px}
+.paper.multi .ans-line{height:1.5em}
+.frac{display:inline-flex;flex-direction:column;vertical-align:middle;text-align:center;margin:0 2px;line-height:1.2;font-size:.95em}
+.frac>span:first-child{border-bottom:1.3px solid currentColor;padding:0 3px}
+.frac>span+span{padding:0 3px}
+.rt{border-top:1.3px solid currentColor}
+.math-expr{direction:ltr;text-align:left;font-family:'Times New Roman',serif;font-size:calc(var(--q-font-size) + 1px);font-weight:700}
+.footer-wrap{margin-top:16px;padding-top:8px;color:var(--header-color)}
+.footer-row{display:flex;justify-content:space-between;align-items:flex-end;font-weight:700;font-size:15.5px;line-height:1.5}
+.footer-box{text-align:center;white-space:pre-line;min-width:140px}
+.wish{text-align:center;font-weight:700;font-size:15px;margin-top:6px}
+.empty-hint{text-align:center;color:#94a3b8;font:500 14px 'Cairo',sans-serif;padding:30px 10px;border:1px dashed #cbd5e1;border-radius:8px;margin-top:15px}
+
+/* ===== Format Controls ===== */
+.cgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cf{background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:10px}
+.cf .inline{gap:6px;margin-top:6px;flex-wrap:wrap}
+.sw{width:24px;height:24px;border-radius:50%;border:2px solid var(--surface);box-shadow:0 0 0 1px var(--border-strong);cursor:pointer;flex-shrink:0}
+.pill-group{display:flex;gap:6px;flex-wrap:wrap}
+.pill-opt{
+  flex:1;min-width:60px;padding:9px 10px;border-radius:12px;
+  background:var(--surface-2);border:1.5px solid var(--border);
+  font-size:12.5px;font-weight:700;color:var(--muted);text-align:center;
+}
+.pill-opt.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+
+.visual-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(78px,1fr));gap:8px}
+.vis-card{
+  background:var(--surface-2);border:1.5px solid var(--border);
+  border-radius:13px;padding:10px 6px;display:flex;flex-direction:column;
+  align-items:center;gap:6px;font-size:11.5px;font-weight:700;color:var(--muted);
+}
+.vis-card.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.vis-frame{width:38px;height:26px;background:var(--surface);border-radius:4px}
+.vis-sep{width:40px;height:14px;display:flex;align-items:center}
+.vis-sep i{display:block;width:100%;height:0}
+
+.stepper{display:flex;align-items:center;gap:6px;background:var(--surface-2);border:1px solid var(--border-strong);border-radius:12px;padding:3px}
+.stepper button{width:36px;height:36px;border-radius:9px;background:var(--surface);font-weight:800;font-size:18px;display:grid;place-items:center}
+.stepper input{border:none;background:transparent;text-align:center;font-weight:800;padding:4px;box-shadow:none}
+
+/* Upload Zone */
+.upload-zone{
+  display:flex;align-items:center;gap:12px;
+  padding:12px;border:1.5px dashed var(--border-strong);
+  border-radius:14px;background:var(--surface-2);cursor:pointer;
+}
+.upload-zone:hover{border-color:var(--accent);background:var(--accent-soft)}
+.upload-zone .u-ic{width:42px;height:42px;border-radius:12px;background:var(--surface);display:grid;place-items:center;color:var(--accent);flex-shrink:0}
+.upload-zone .u-txt b{display:block;font-size:13px}
+.upload-zone .u-txt small{color:var(--muted);font-size:11.5px}
+.thumb{display:flex;align-items:center;gap:10px;margin-top:10px;padding:8px;background:var(--surface-2);border-radius:12px}
+.thumb img{height:44px;width:44px;object-fit:contain;border-radius:8px;background:#fff;border:1px solid var(--border)}
+.thumb span{flex:1;font-size:12px;font-weight:700;color:var(--ok)}
+
+/* ===== Archive Cards ===== */
+.arch-card{
+  display:flex;align-items:center;gap:10px;
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:14px;padding:12px;margin-bottom:8px;
+}
+.arch-info{flex:1;min-width:0}
+.arch-info b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arch-info small{color:var(--muted);font-size:11.5px}
+.arch-acts{display:flex;gap:6px;flex-shrink:0}
+
+/* ===== Sheets & Overlays ===== */
+.sheet-backdrop{
+  position:fixed;inset:0;z-index:200;
+  background:rgba(9,13,22,.52);
+  backdrop-filter:blur(6px);
+  -webkit-backdrop-filter:blur(6px);
+  display:flex;align-items:flex-end;justify-content:center;
+  animation:fadeIn .2s ease;
+}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+.sheet{
+  width:100%;max-width:640px;
+  background:var(--surface);
+  border-radius:24px 24px 0 0;
+  box-shadow:var(--shadow-lg);
+  display:flex;flex-direction:column;
+  max-height:92vh;max-height:92dvh;
+  animation:slideUp .24s cubic-bezier(.2,.9,.3,1);
+  overflow:hidden;
+}
+@keyframes slideUp{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.sheet-handle{width:38px;height:4px;border-radius:99px;background:var(--border-strong);margin:10px auto 4px;flex-shrink:0}
+.sheet-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  padding:8px 16px 12px;border-bottom:1px solid var(--border);flex-shrink:0;
+}
+.sheet-head h2{font-size:16px;font-weight:800}
+.sheet-body{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 16px}
+.sheet-foot{
+  padding:12px 16px calc(12px + var(--safe-bottom));
+  border-top:1px solid var(--border);background:var(--surface);flex-shrink:0;
+}
+
+/* Symbol Toolbar inside Editor Sheet */
+.math-wrap{
+  display:none;
+  background:var(--surface-2);
+  border:1px solid var(--border);
+  border-radius:14px;
+  padding:8px;
+  margin-bottom:10px;
+}
+.math-wrap.show{display:block}
+.math-cats{
+  display:flex;gap:5px;overflow-x:auto;padding-bottom:7px;margin-bottom:7px;
+  border-bottom:1px solid var(--border);
+}
+.math-cats::-webkit-scrollbar{display:none}
+.math-cat{
+  flex-shrink:0;padding:5px 11px;border-radius:999px;
+  font-size:11.5px;font-weight:700;color:var(--muted);
+  background:var(--surface);border:1px solid var(--border);
+}
+.math-cat.on{background:var(--accent);color:#fff;border-color:var(--accent)}
+.math-syms{
+  display:flex;gap:6px;overflow-x:auto;direction:ltr;padding-bottom:2px;
+}
+.math-syms::-webkit-scrollbar{display:none}
+.math-sym{
+  flex-shrink:0;min-width:38px;height:36px;padding:0 9px;border-radius:9px;
+  background:var(--surface);border:1px solid var(--border-strong);
+  color:var(--text);font:700 15px 'Times New Roman',serif;
+}
+.math-sym:hover{background:var(--accent);color:#fff;border-color:var(--accent)}
+
+/* Accordion */
+.accordion{
+  border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-top:12px;
+  background:var(--surface-2);
+}
+.acc-head{
+  width:100%;display:flex;align-items:center;justify-content:space-between;
+  padding:12px 14px;font-size:13px;font-weight:800;color:var(--text);
+}
+.acc-head svg{transition:transform .2s ease}
+.accordion.open .acc-head svg{transform:rotate(180deg)}
+.acc-body{display:none;padding:0 14px 14px;border-top:1px solid var(--border)}
+.accordion.open .acc-body{display:block;padding-top:12px}
+
+/* Export Sheet Tiles */
+.export-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:6px 0 8px}
+.exp-tile{
+  display:flex;flex-direction:column;align-items:flex-start;gap:8px;
+  padding:16px;border-radius:18px;
+  background:var(--surface-2);border:1px solid var(--border);
+  text-align:start;
+}
+.exp-tile .e-ic{
+  width:44px;height:44px;border-radius:13px;display:grid;place-items:center;color:#fff;
+}
+.exp-tile b{font-size:14.5px;font-weight:800}
+.exp-tile small{font-size:11.5px;color:var(--muted);line-height:1.4}
+
+/* Startup & Dialog */
+.overlay{
+  position:fixed;inset:0;z-index:300;
+  background:rgba(9,13,22,.62);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);
+  display:flex;align-items:center;justify-content:center;padding:18px;
+}
+.modal{
+  background:var(--surface);color:var(--text);border-radius:24px;padding:24px;
+  width:100%;max-width:480px;box-shadow:var(--shadow-lg);animation:pop .24s ease;
+}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.96)}to{opacity:1;transform:none}}
+.modal-logo{
+  width:58px;height:58px;border-radius:18px;background:var(--accent-grad);
+  color:#fff;display:grid;place-items:center;margin:0 auto 14px;
+  box-shadow:0 10px 24px rgba(79,70,229,.35);
+}
+.modal h1{font-size:20px;font-weight:800;text-align:center;margin-bottom:6px}
+.modal>p{text-align:center;color:var(--muted);font-size:13px;margin-bottom:20px;line-height:1.6}
+.modes{display:grid;grid-template-columns:1fr;gap:11px}
+.mode{
+  display:flex;align-items:center;gap:14px;text-align:start;
+  background:var(--surface-2);border:1.5px solid var(--border);
+  border-radius:16px;padding:16px;color:var(--text);
+}
+.mode:hover{border-color:var(--accent);background:var(--accent-soft)}
+.mode .m-ic{
+  width:48px;height:48px;border-radius:14px;background:var(--surface);
+  display:grid;place-items:center;color:var(--accent);flex-shrink:0;
+  box-shadow:0 2px 8px rgba(15,23,42,.06);
+}
+.mode b{display:block;font-size:15px;font-weight:800}
+.mode small{color:var(--muted);font-size:12px;line-height:1.5;display:block;margin-top:2px}
+.dlg{max-width:390px;padding:22px}
+.dlg h2{font-size:16.5px;font-weight:800;margin-bottom:6px}
+.dlg p{color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.65}
+.dlg .acts{display:flex;gap:8px;margin-top:16px}
+.dlg .acts button{flex:1}
+
+/* Toasts */
+#toasts{
+  position:fixed;
+  bottom:calc(var(--bottomnav-h) + var(--safe-bottom) + 14px);
+  left:16px;right:16px;
+  z-index:400;
+  display:flex;flex-direction:column;align-items:center;gap:8px;
+  pointer-events:none;
+}
+.toast{
+  pointer-events:auto;
+  background:#0f172a;color:#fff;padding:11px 16px;border-radius:14px;
+  font-size:13px;font-weight:700;box-shadow:0 10px 28px rgba(0,0,0,.32);
+  display:flex;align-items:center;gap:12px;max-width:100%;animation:pop .22s ease;
+}
+.toast button{color:#a5b4fc;font-weight:800;font-size:13px;padding:2px 6px}
+
+/* Hidden Measure & Export Sandbox */
+#measureBox{position:fixed;top:0;left:-10000px;visibility:hidden;pointer-events:none;z-index:-1}
+#exportSandbox{position:fixed;top:0;left:0;width:210mm;height:297mm;z-index:9990;background:#fff;overflow:hidden;pointer-events:none}
+#exportOverlay{
+  position:fixed;inset:0;background:rgba(9,13,22,.68);backdrop-filter:blur(6px);
+  z-index:9999;display:flex;align-items:center;justify-content:center;
+  color:#fff;font-weight:800;font-size:15px;gap:12px;
+}
+#exportOverlay .spin{width:24px;height:24px;border:3px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ===== Desktop Split View (>= 1024px) ===== */
+@media (min-width:1024px){
+  .panel{
+    flex:0 0 430px;
+    border-inline-end:1px solid var(--border);
+    padding-bottom:calc(var(--bottomnav-h) + 84px);
+  }
+  .view-preview{
+    display:flex!important;
+    flex:1;
+  }
+  .stage-scroll{padding:24px 24px 24px}
+  .preview-quick-export{display:none}
+  .bottom-nav{
+    width:430px;
+    inset-inline-start:0;
+    inset-inline-end:auto;
+    border-inline-end:1px solid var(--border);
+  }
+  .bnav-btn[data-t="preview"]{display:none}
+  .fab{
+    inset-inline-start:300px;
+    bottom:calc(var(--bottomnav-h) + 14px);
+  }
+  #toasts{
+    inset-inline-start:auto;inset-inline-end:24px;bottom:24px;align-items:flex-end;
+  }
+  .sheet{margin-bottom:24px;border-radius:24px}
+  .sheet-backdrop{align-items:center}
+  .modes{grid-template-columns:1fr 1fr}
+  .mode{flex-direction:column;text-align:center}
+}
+
+/* ===== Print Styles ===== */
+@media print{
+  html,body{height:auto!important;overflow:visible!important;background:#fff!important;display:block!important}
+  .topbar,.panel,.bottom-nav,.fab,.stage-bar,.warn-pill,.pager,.preview-quick-export,#toasts,.overlay,.sheet-backdrop,.empty-hint,#measureBox,#exportSandbox,#exportOverlay{display:none!important}
+  .app-shell{display:block!important;overflow:visible!important}
+  .view-preview{display:block!important;overflow:visible!important;background:#fff!important}
+  .stage-scroll{padding:0!important;overflow:visible!important;background:none!important}
+  .paper-holder{width:auto!important;height:auto!important;margin:0!important}
+  .paper-holder .paper{position:static!important;transform:none!important;box-shadow:none!important;display:flex!important;page-break-after:always;break-after:page}
+  .paper-holder .paper:last-child{page-break-after:auto;break-after:auto}
+  .paper.screen-hidden{display:flex!important}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  @page{size:A4;margin:0}
+}
+</style>
+</head>
+<body data-theme="light">
+
+<!-- ===== شاشة البداية ===== -->
+<div class="overlay" id="startup">
+  <div class="modal">
+    <div class="modal-logo">
+      <svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </div>
+    <h1>أهلاً بك في منشئ الأسئلة الامتحانية</h1>
+    <p>اختر نوع الامتحان للبدء بالتنسيق المناسب — يمكنك التبديل في أي وقت</p>
+    <div class="modes">
+      <button class="mode" onclick="startWith('final')">
+        <span class="m-ic"><svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 21v-6h6v6"/></svg></span>
+        <span><b>الامتحان النهائي</b><small>ترويسة رسمية كاملة، شعار المدرسة، الدور، وتوقيع المدير والمدرس</small></span>
+      </button>
+      <button class="mode" onclick="startWith('monthly')">
+        <span class="m-ic"><svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></span>
+        <span><b>الشهري / اليومي</b><small>ترويسة مختصرة مع إمكانية طباعة نسختين أو ٣ نسخ في الورقة الواحدة</small></span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== نافذة حوار عامة ===== -->
+<div class="overlay hidden" id="dlg">
+  <div class="modal dlg">
+    <h2 id="dlgTitle"></h2>
+    <p id="dlgMsg"></p>
+    <input type="text" id="dlgInput" class="hidden">
+    <div class="acts">
+      <button class="btn btn-primary" id="dlgOk">موافق</button>
+      <button class="btn btn-ghost" id="dlgCancel">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+<div id="measureBox" aria-hidden="true"></div>
+<div id="exportOverlay" class="hidden"><div class="spin"></div><span id="exportMsg">جاري تجهيز الملف…</span></div>
+
+<!-- ===== الشريط العلوي ===== -->
+<header class="topbar">
+  <div class="brand">
+    <div class="mark">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+    </div>
+    <b>منشئ الأسئلة</b>
+  </div>
+  <div class="seg" id="modeSeg">
+    <button data-v="final">نهائي</button>
+    <button data-v="monthly">شهري</button>
+  </div>
+  <div class="spacer"></div>
+  <button class="icon-circle" id="themeBtn" title="الوضع الليلي" aria-label="تبديل المظهر">
+    <svg class="ic ic-sm" id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+  </button>
+  <button class="btn btn-primary btn-export" onclick="openExportSheet()">
+    <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+    <span>تصدير</span>
+  </button>
+</header>
+
+<!-- ===== جسم التطبيق ===== -->
+<div class="app-shell">
+  <aside class="panel" id="mainPanel">
+
+    <!-- تبويب الأسئلة -->
+    <section class="tab on" id="tab-questions">
+      <div class="summary-card">
+        <div class="summary-top">
+          <div style="min-width:0">
+            <div class="summary-title" id="sumTitle">اسئلة الامتحان النهائية</div>
+            <div class="summary-sub">
+              <span class="summary-pill" id="sumMode">نهائي</span>
+              <span id="sumSubj">عام</span>
+              <span class="summary-pill hidden" id="sumPages"></span>
+            </div>
+          </div>
+          <span class="summary-badge" id="badge">المجموع: ٠</span>
+        </div>
+        <div class="summary-acts">
+          <button type="button" onclick="loadSample()">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3Z"/></svg>
+            مثال سريع
+          </button>
+          <button type="button" onclick="clearAll()">
+            <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>
+            تفريغ الكل
+          </button>
+        </div>
+      </div>
+
+      <div id="qList"></div>
+    </section>
+
+    <!-- تبويب الترويسة -->
+    <section class="tab" id="tab-header">
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>المعلومات الأساسية</span></h3>
+        <div class="row">
+          <div><label class="f">الصف</label><input type="text" data-k="class"></div>
+          <div><label class="f">المادة</label><input type="text" data-k="subject"></div>
+        </div>
+        <div class="row">
+          <div><label class="f">عنوان الامتحان</label><input type="text" data-k="title"></div>
+        </div>
+        <div class="row">
+          <div><label class="f">مادة الامتحان (تحدد رموز الكتابة المتاحة)</label><select data-k="subjectKey" id="subjectSel"></select></div>
+        </div>
+        <div class="row" data-show="monthly">
+          <div><label class="f">اسم المدرس (أسفل الورقة)</label><input type="text" data-k="monthlyTeacher"></div>
+        </div>
+      </div>
+
+      <div data-show="final">
+        <div class="card">
+          <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg>المدرسة والشعار</span></h3>
+          <label class="upload-zone" for="logoInput" style="margin-bottom:10px">
+            <span class="u-ic"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+            <span class="u-txt"><b>شعار المدرسة (اختياري)</b><small>اضغط لاختيار صورة من الجهاز</small></span>
+          </label>
+          <input type="file" id="logoInput" accept="image/*" class="hidden">
+          <div class="thumb hidden" id="logoThumb">
+            <img id="logoPrev" alt="">
+            <span>تم إرفاق شعار المدرسة</span>
+            <button type="button" class="btn btn-danger btn-sm" id="rmLogo" onclick="clearLogo()">حذف</button>
+          </div>
+
+          <div class="row" style="margin-top:10px">
+            <div><label class="f">اسم المدرسة (سطران)</label><textarea data-k="school" rows="3"></textarea></div>
+          </div>
+          <div class="row">
+            <div><label class="f">الوقت</label><input type="text" data-k="time"></div>
+            <div><label class="f">الدور</label><input type="text" data-k="term"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">العام الدراسي</label><input type="text" data-k="year"></div>
+          </div>
+          <div class="row">
+            <div><label class="f">الملاحظة (تحت الخط الفاصل)</label><input type="text" data-k="note"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>التذييل والتواقيع</span></h3>
+          <div class="row">
+            <div><label class="f">مدير المدرسة</label><textarea data-k="principal" rows="2"></textarea></div>
+            <div><label class="f">مدرس المادة</label><textarea data-k="teacher" rows="2"></textarea></div>
+          </div>
+          <div class="row">
+            <div><label class="f">عبارة ختامية (اختياري)</label><input type="text" data-k="wish"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>الصفحات المتعددة</span></h3>
+        <label class="f">عبارة نهاية الصفحة (عند وجود أكثر من صفحة)</label>
+        <input type="text" data-k="turnPageText" placeholder="إقلب الورقة">
+        <div class="hint">تظهر هذه العبارة أسفل الصفحة الأولى تلقائياً فقط عندما تتجاوز الأسئلة صفحة واحدة. اتركها فارغة لإخفائها.</div>
+      </div>
+    </section>
+
+    <!-- تبويب التنسيق -->
+    <section class="tab" id="tab-format">
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>اللغة والخط</span></h3>
+        <label class="f">اتجاه الورقة</label>
+        <div class="pill-group" id="dirPills" style="margin-bottom:10px">
+          <button type="button" class="pill-opt" data-dir="rtl">عربي (RTL)</button>
+          <button type="button" class="pill-opt" data-dir="ltr">English (LTR)</button>
+        </div>
+        <label class="f">نظام الأرقام</label>
+        <div class="pill-group" id="numPills" style="margin-bottom:10px">
+          <button type="button" class="pill-opt" data-num="ar">عربية (١٢٣)</button>
+          <button type="button" class="pill-opt" data-num="en">إنجليزية (123)</button>
+        </div>
+        <label class="f">نوع الخط</label>
+        <select data-k="font" style="margin-bottom:10px">
+          <option value="'Amiri','Times New Roman',serif">أميري (كلاسيكي)</option>
+          <option value="'Times New Roman',serif">Times New Roman</option>
+          <option value="'Cairo',sans-serif">القاهرة (حديث)</option>
+          <option value="'Tajawal',sans-serif">تجوال (واضح)</option>
+          <option value="Arial,sans-serif">Arial</option>
+        </select>
+        <label class="f">حجم النص</label>
+        <div class="pill-group" id="sizePills">
+          <button type="button" class="pill-opt" data-size="12.5px">صغير جداً</button>
+          <button type="button" class="pill-opt" data-size="14px">صغير</button>
+          <button type="button" class="pill-opt" data-size="16.5px">متوسط</button>
+          <button type="button" class="pill-opt" data-size="19px">كبير</button>
+          <button type="button" class="pill-opt" data-size="21px">ضخم</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5"/><circle cx="17.5" cy="10.5" r=".5"/><circle cx="8.5" cy="7.5" r=".5"/><circle cx="6.5" cy="12.5" r=".5"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16c3.3 0 6-2.7 6-6 0-5-4.5-9-10-9z"/></svg>الألوان</span></h3>
+        <div class="cgrid" id="colorGrid"></div>
+        <div class="hint">الألوان المخصصة لسؤال بعينه (من نافذة تحرير السؤال) تتقدم على هذه الألوان العامة.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>الإجابة على ورقة الأسئلة</span></h3>
+        <div class="row">
+          <div>
+            <label class="f">مساحة الإجابة</label>
+            <select data-k="ansMode">
+              <option value="none">بدون</option>
+              <option value="lines">سطور منقطة</option>
+              <option value="box">مربع فارغ</option>
+            </select>
+          </div>
+          <div>
+            <label class="f">عدد السطور</label>
+            <div class="stepper">
+              <button type="button" onclick="stepAnsN(-1)">−</button>
+              <input type="number" min="1" max="30" data-k="ansN">
+              <button type="button" onclick="stepAnsN(1)">+</button>
+            </div>
+          </div>
+        </div>
+        <label class="f">موضعها</label>
+        <select data-k="ansWhere">
+          <option value="item">بعد كل فرع</option>
+          <option value="end">بعد السؤال كاملاً</option>
+        </select>
+        <div class="hint">إعداد عام لكل الأسئلة، ويمكن تخصيصه لكل سؤال من خيارات السؤال المتقدمة.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><rect x="7" y="7" width="10" height="10" rx="1"/></svg>الإطار والفواصل</span></h3>
+        <label class="f">إطار الورقة</label>
+        <div class="visual-grid" id="borderGrid" style="margin-bottom:12px"></div>
+        <label class="f">فواصل الأسئلة</label>
+        <div class="visual-grid" id="sepGrid"></div>
+      </div>
+    </section>
+
+    <!-- تبويب الأرشيف -->
+    <section class="tab" id="tab-archive">
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>حفظ الورقة الحالية</span></h3>
+        <button type="button" class="btn btn-primary btn-block" onclick="saveToArchive()">حفظ في الأرشيف</button>
+        <div class="hint">يُحفظ في ذاكرة المتصفح على هذا الجهاز. لنقله لجهاز آخر استخدم التصدير ثم الاستيراد.</div>
+      </div>
+
+      <div class="card">
+        <h3><span class="title-ic"><svg class="ic" viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>النماذج المحفوظة</span></h3>
+        <input type="search" id="archiveSearch" placeholder="ابحث باسم النموذج أو التاريخ…" style="margin-bottom:10px" oninput="renderArchive()">
+        <div class="row" style="margin-bottom:12px">
+          <button type="button" class="btn btn-ghost btn-sm" onclick="exportArchive()">تصدير JSON</button>
+          <button type="button" class="btn btn-ghost btn-sm" onclick="$('#importInput').click()">استيراد JSON</button>
+        </div>
+        <input type="file" id="importInput" accept=".json" class="hidden">
+        <div id="archiveList"></div>
+      </div>
+    </section>
+
+  </aside>
+
+  <!-- ===== منطقة المعاينة ===== -->
+  <main class="view-preview" id="viewPreview">
+    <div class="stage-bar">
+      <div class="seg" id="copiesSeg" title="عدد النسخ في ورقة A4">
+        <button data-c="1">نسخة</button>
+        <button data-c="2">نسختان</button>
+        <button data-c="3">٣ نسخ</button>
+      </div>
+      <div class="spacer"></div>
+      <div class="zoom">
+        <button type="button" class="zbtn" onclick="zoomBy(-0.1)">−</button>
+        <span id="zoomLbl">100%</span>
+        <button type="button" class="zbtn" onclick="zoomBy(0.1)">+</button>
+        <button type="button" class="btn btn-soft btn-sm" onclick="fitZoom()">ملاءمة</button>
+      </div>
+      <span class="pages-info hidden" id="pagesInfo"></span>
+    </div>
+    <div class="warn-pill hidden" id="warn">⚠️ المحتوى يتجاوز مساحة الورقة — صغّر الخط أو قلّل الأسئلة</div>
+    <div class="stage-scroll" id="stageScroll">
+      <div class="paper-holder" id="holder"></div>
+      <div class="pager hidden" id="pager">
+        <button type="button" class="btn btn-ghost btn-sm" id="prevPageBtn" onclick="goPage(currentPage - 1)">→ السابقة</button>
+        <div class="pager-nums" id="pagerNums"></div>
+        <button type="button" class="btn btn-ghost btn-sm" id="nextPageBtn" onclick="goPage(currentPage + 1)">التالية ←</button>
+      </div>
+    </div>
+    <div class="preview-quick-export">
+      <button type="button" onclick="exportPDF()">PDF</button>
+      <button type="button" onclick="exportImage()">صورة</button>
+      <button type="button" onclick="exportWord()">Word</button>
+      <button type="button" class="p" onclick="window.print()">طباعة</button>
+    </div>
+  </main>
+</div>
+
+<!-- ===== زر إضافة سؤال عائم ===== -->
+<button type="button" class="fab" id="fabAdd" onclick="openNewQuestion()">
+  <svg class="ic" viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+  <span>سؤال</span>
+</button>
+
+<!-- ===== شريط التنقل السفلي (٥ تبويبات) ===== -->
+<nav class="bottom-nav" id="tabs">
+  <button type="button" class="bnav-btn on" data-t="questions">
+    <span class="pill">
+      <svg class="ic" viewBox="0 0 24 24"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+      <span class="bnav-badge" id="navQCount">٠</span>
+    </span>
+    <span>الأسئلة</span>
+  </button>
+  <button type="button" class="bnav-btn" data-t="header">
+    <span class="pill">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/></svg>
+    </span>
+    <span>الترويسة</span>
+  </button>
+  <button type="button" class="bnav-btn" data-t="preview">
+    <span class="pill">
+      <svg class="ic" viewBox="0 0 24 24"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+    </span>
+    <span>المعاينة</span>
+  </button>
+  <button type="button" class="bnav-btn" data-t="format">
+    <span class="pill">
+      <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    </span>
+    <span>التنسيق</span>
+  </button>
+  <button type="button" class="bnav-btn" data-t="archive">
+    <span class="pill">
+      <svg class="ic" viewBox="0 0 24 24"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>
+    </span>
+    <span>الأرشيف</span>
+  </button>
+</nav>
+
+<!-- ===== نافذة تحرير السؤال (Bottom Sheet) ===== -->
+<div class="sheet-backdrop hidden" id="qEditorSheet" onclick="if(event.target===this) closeQEditor()">
+  <div class="sheet" id="qEditorCard">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <button type="button" class="btn btn-ghost btn-sm" onclick="closeQEditor()">إلغاء</button>
+      <h2 id="formTitle">إضافة سؤال</h2>
+      <button type="button" class="icon-circle" style="width:34px;height:34px" onclick="closeQEditor()" aria-label="إغلاق">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body" id="qEditorBody">
+      <div class="row">
+        <div style="flex:2"><label class="f">عنوان السؤال</label><input type="text" id="qTitle" placeholder="س١ : علل ما يأتي :"></div>
+        <div><label class="f">الدرجة</label><input type="text" id="qMark" placeholder="٢٠ درجة"></div>
+      </div>
+
+      <label class="f">نوع العرض</label>
+      <select id="qLayout" class="hidden">
+        <option value="vertical">نقاط عمودية (١- ٢- ...)</option>
+        <option value="mcq">اختيارات متعددة (أ- ب- ج-)</option>
+        <option value="free">نص حر (فقرة)</option>
+        <option value="math">رياضيات (معادلات)</option>
+      </select>
+      <div class="pill-group" id="layoutPills" style="margin-bottom:10px">
+        <button type="button" class="pill-opt on" data-l="vertical">نقاط عمودية</button>
+        <button type="button" class="pill-opt" data-l="mcq">اختيارات</button>
+        <button type="button" class="pill-opt" data-l="free">نص حر</button>
+        <button type="button" class="pill-opt" data-l="math">رياضيات</button>
+      </div>
+
+      <div class="row">
+        <div>
+          <label class="f">الترقيم التلقائي للفروع</label>
+          <select id="qNumbering">
+            <option value="none">بدون (أكتبه بنفسي)</option>
+            <option value="abj">عربي: أ- ب- ← ١- ٢- ← •</option>
+            <option value="abc">English: a) b) ← 1. 2. ← i. ii.</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- شريط الرموز العلمية والرياضية المقسم حسب الفئات -->
+      <div class="math-wrap" id="mathBar">
+        <div class="math-cats" id="mathCats"></div>
+        <div class="math-syms" id="mathSyms"></div>
+      </div>
+
+      <textarea id="qItems" rows="5" style="min-height:120px" placeholder="كل فرع في سطر. لإضافة درجة للفرع: اكتب | ثم الدرجة&#10;مثال: أ- عرّف الاستعارة | ٥ درجات"></textarea>
+      <div class="row nogrow" style="margin:8px 0 0">
+        <button type="button" class="btn btn-soft btn-sm" onclick="shiftLines(1)">⇥ فرع داخلي</button>
+        <button type="button" class="btn btn-soft btn-sm" onclick="shiftLines(-1)">⇤ إخراج</button>
+      </div>
+      <div class="hint" id="layoutHint"></div>
+
+      <!-- خيارات متقدمة -->
+      <div class="accordion" id="advAcc">
+        <button type="button" class="acc-head" onclick="$('#advAcc').classList.toggle('open')">
+          <span>خيارات متقدمة (مساحة الإجابة، ألوان، صورة)</span>
+          <svg class="ic ic-sm" viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <div class="acc-body">
+          <div class="row">
+            <div><label class="f">مساحة الإجابة</label><select id="qAnsMode"><option value="">حسب العام</option><option value="none">بدون</option><option value="lines">سطور</option><option value="box">مربع</option></select></div>
+            <div style="flex:.65"><label class="f">العدد</label><input type="number" id="qAnsN" min="1" max="30" placeholder="عام"></div>
+            <div><label class="f">الموضع</label><select id="qAnsWhere"><option value="">حسب العام</option><option value="item">بعد كل فرع</option><option value="end">بعد السؤال</option></select></div>
+          </div>
+
+          <div class="row" style="margin-top:8px;align-items:center">
+            <label class="inline" style="font-size:12.5px;font-weight:700;cursor:pointer">
+              <input type="checkbox" id="qCustom" style="width:18px;height:18px"> ألوان مخصصة لهذا السؤال
+            </label>
+          </div>
+          <div class="cgrid hidden" id="qColors" style="margin-top:8px">
+            <div class="cf">
+              <label class="f">العنوان</label>
+              <div class="inline">
+                <input type="color" id="qCTitle" value="#1e3a8a">
+                <span class="sw" style="background:#000000" onclick="$('#qCTitle').value='#000000'"></span>
+                <span class="sw" style="background:#1e3a8a" onclick="$('#qCTitle').value='#1e3a8a'"></span>
+                <span class="sw" style="background:#991b1b" onclick="$('#qCTitle').value='#991b1b'"></span>
+              </div>
+            </div>
+            <div class="cf">
+              <label class="f">الفروع</label>
+              <div class="inline">
+                <input type="color" id="qCBody" value="#000000">
+                <span class="sw" style="background:#000000" onclick="$('#qCBody').value='#000000'"></span>
+                <span class="sw" style="background:#1e3a8a" onclick="$('#qCBody').value='#1e3a8a'"></span>
+                <span class="sw" style="background:#166534" onclick="$('#qCBody').value='#166534'"></span>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:12px">
+            <label class="f">صورة توضيحية بجانب السؤال (اختياري)</label>
+            <label class="upload-zone" for="qImgInput">
+              <span class="u-ic"><svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg></span>
+              <span class="u-txt"><b>إرفاق صورة</b><small>اضغط لاختيار صورة توضيحية</small></span>
+            </label>
+            <input type="file" id="qImgInput" accept="image/*" class="hidden">
+            <div class="row" style="margin-top:8px">
+              <div>
+                <label class="f">عرض الصورة</label>
+                <select id="qImgW">
+                  <option value="110px">صغيرة (110px)</option>
+                  <option value="160px" selected>متوسطة (160px)</option>
+                  <option value="220px">كبيرة (220px)</option>
+                </select>
+              </div>
+            </div>
+            <div class="thumb hidden" id="qImgThumb">
+              <img id="qImgPrev" alt="">
+              <span>تم إرفاق صورة</span>
+              <button type="button" class="btn btn-danger btn-sm" onclick="clearQImage()">إزالة</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-primary btn-block" id="saveQBtn" onclick="saveQuestion()">إضافة السؤال للورقة</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== نافذة التصدير السفلية (Export Sheet) ===== -->
+<div class="sheet-backdrop hidden" id="exportSheet" onclick="if(event.target===this) closeExportSheet()">
+  <div class="sheet">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head">
+      <h2>تصدير وحفظ الورقة</h2>
+      <button type="button" class="icon-circle" style="width:34px;height:34px" onclick="closeExportSheet()" aria-label="إغلاق">
+        <svg class="ic ic-sm" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </button>
+    </div>
+    <div class="sheet-body">
+      <div class="export-grid">
+        <button type="button" class="exp-tile" onclick="closeExportSheet();window.print()">
+          <span class="e-ic" style="background:linear-gradient(135deg,#4f46e5,#7c3aed)">
+            <svg class="ic" viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+          </span>
+          <b>طباعة A4</b>
+          <small>طباعة فورية متعددة الصفحات</small>
+        </button>
+        <button type="button" class="exp-tile" onclick="closeExportSheet();exportPDF()">
+          <span class="e-ic" style="background:linear-gradient(135deg,#dc2626,#ea580c)">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          </span>
+          <b>ملف PDF</b>
+          <small>جاهز للمشاركة والطباعة</small>
+        </button>
+        <button type="button" class="exp-tile" onclick="closeExportSheet();exportImage()">
+          <span class="e-ic" style="background:linear-gradient(135deg,#059669,#10b981)">
+            <svg class="ic" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+          </span>
+          <b>صورة PNG</b>
+          <small>دقة عالية لكل صفحة</small>
+        </button>
+        <button type="button" class="exp-tile" onclick="closeExportSheet();exportWord()">
+          <span class="e-ic" style="background:linear-gradient(135deg,#2563eb,#3b82f6)">
+            <svg class="ic" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="14" y2="17"/></svg>
+          </span>
+          <b>ملف Word</b>
+          <small>قابل للتعديل بصيغة .doc</small>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ============ أدوات مساعدة ============ */
+const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const AR = '٠١٢٣٤٥٦٧٨٩';
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function fmt(s, forceEn){
+  s = String(s ?? '');
+  const sys = forceEn ? 'en' : S.num;
+  return sys === 'ar' ? s.replace(/[0-9]/g, d => AR[d]) : s.replace(/[٠-٩]/g, d => AR.indexOf(d));
+}
+const T = s => esc(fmt(s));
+const unwrap = m => String(m || '').trim().replace(/^\((.*)\)$/, '$1').trim();
+const wrapMark = m => { m = unwrap(m); return m ? `(${m})` : ''; };
+const num = m => { const x = fmt(m, true).match(/(\d+(\.\d+)?)/); return x ? parseFloat(x[1]) : 0; };
+
+/* ============ كتابة رياضية: {أ/ب} كسر، ^{} أُس، _{} دليل، √{} جذر ============ */
+const _U = '(?:[^{}/]|[\\^_√]\\{[^{}]*\\})*';
+const FR = new RegExp('(?<![\\^_√])\\{(' + _U + ')/(' + _U + ')\\}', 'g');
+function rich(h, w){
+  h = h.replace(FR, (m, a, b) => w ? `<sup>${a}</sup>⁄<sub>${b}</sub>` : `<span class="frac"><span>${a}</span><span>${b}</span></span>`);
+  h = h.replace(/√\{([^{}]*)\}/g, (m, a) => w ? `√(${a})` : `√<span class="rt">${a}</span>`);
+  return h.replace(/\^\{([^{}]*)\}/g, '<sup>$1</sup>').replace(/_\{([^{}]*)\}/g, '<sub>$1</sub>');
+}
+const R = s => rich(T(s));
+
+/* ============ المواد ورموزها ============ */
+const sp = s => s.split(' ');
+const STRUCT = [['a⁄b','{/}',2],['xⁿ','^{}',1],['xₙ','_{}',1],['√x','√{}',1]];
+const SUBJECTS = {
+  general:{ar:'عام', en:'General'},
+  math:{ar:'الرياضيات', en:'Mathematics', g:{'تركيب':STRUCT,'عمليات':sp('+ − × ÷ ± · = ≠ ≈ ≡ < > ≤ ≥ ∞ % °'),'أسس وأدلة':sp('⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁻ ⁺ ⁿ ₀ ₁ ₂ ₃ ₄ ₅ ₆ ₇ ₈ ₉'),'كسور':sp('½ ⅓ ⅔ ¼ ¾ ⅕ ⅛'),'مجموعات':sp('∈ ∉ ⊂ ⊆ ∪ ∩ ∅ ℕ ℤ ℚ ℝ ∀ ∃ ∴ ∵ ⇒ ⇔'),'هندسة':sp('∠ △ ⊥ ∥ ≅ ∼ ⌒ ⊙ ° ′ ″'),'تفاضل وتكامل':sp('∫ ∬ ∮ ∑ ∏ ∂ ∇ Δ lim'),'يوناني':sp('α β γ δ ε θ λ μ π σ φ ω Σ Ω'),'دوال':['sin ','cos ','tan ','log ','ln ']}},
+  physics:{ar:'الفيزياء', en:'Physics', g:{'تركيب':[...STRUCT,['×10ⁿ','×10^{}',1]],'رموز':sp('Δ ± × ÷ · ≈ ≠ ≤ ≥ ∝ ∞ → ← ↑ ↓ ° ⊥ ∥'),'يوناني':sp('α β γ δ ε η θ λ μ ν π ρ σ τ φ ψ ω Φ Ω Σ'),'وحدات':sp('m kg s A K mol cd N J W Pa Hz C V Ω F T H Wb eV rad °C'),'مركبة':['m/s','m/s²','kg·m/s','N·m','N/m','kg/m³','J/kg·K','V/m','W/m²','s⁻¹','m²','m³'],'بادئات':sp('nm µm mm cm km ns µs ms kHz MHz kJ kW kWh mA µC'),'أسس':sp('⁰ ¹ ² ³ ⁴ ⁵ ⁶ ⁷ ⁸ ⁹ ⁻ ⁺ ₀ ₁ ₂')}},
+  chemistry:{ar:'الكيمياء', en:'Chemistry', g:{'تركيب':[['xₙ','_{}',1],['xⁿ','^{}',1]],'تفاعل':sp('→ ⇌ ⇄ ↑ ↓ Δ + · ° ≈ ± (s) (l) (g) (aq)'),'أدلة وشحنات':sp('₀ ₁ ₂ ₃ ₄ ₅ ₆ ₇ ₈ ₉ ⁺ ⁻ ²⁺ ³⁺ ²⁻ ³⁻'),'صيغ':sp('H₂O CO₂ O₂ H₂ N₂ NH₃ CH₄ HCl H₂SO₄ HNO₃ NaOH NaCl CaCO₃ KMnO₄ OH⁻ H⁺ SO₄²⁻ NO₃⁻ CO₃²⁻'),'وحدات':sp('mol M mol/L g/mol L mL atm kJ/mol °C pH ppm')}},
+  biology:{ar:'الأحياء', en:'Biology', g:{'تركيب':[['xₙ','_{}',1],['xⁿ','^{}',1]],'رموز':sp('♂ ♀ → ← ↑ ↓ ⇄ × ± ° ≈ %'),'وراثة':sp('AA Aa aa XX XY F₁ F₂ P'),'مركبات':sp('CO₂ O₂ H₂O C₆H₁₂O₆ ATP ADP DNA RNA mRNA tRNA'),'وحدات':sp('nm µm mm cm mL mg g °C pH')}}
+};
+const subjLine = (k, d) => k === 'general' || !SUBJECTS[k] ? PRESETS[d].subject : (d === 'ltr' ? `Subject: ${SUBJECTS[k].en}` : `المادة :- ${SUBJECTS[k].ar}`);
+const isAutoSubj = v => ['rtl','ltr'].some(d => Object.keys(SUBJECTS).some(k => subjLine(k, d) === v));
+function syncSubject(){ if(isAutoSubj(S.subject)) S.subject = subjLine(S.subjectKey, S.dir); }
+function onSubjectChange(){ syncSubject(); hydrate(); updateSymBar(); render(); }
+
+let activeSymCat = null;
+function updateSymBar(){
+  const g = (SUBJECTS[S.subjectKey] || {}).g || ($('#qLayout').value === 'math' ? SUBJECTS.math.g : null);
+  const wrap = $('#mathBar');
+  if(!g){ wrap.classList.remove('show'); return; }
+  wrap.classList.add('show');
+  const keys = Object.keys(g);
+  if(!activeSymCat || !g[activeSymCat]) activeSymCat = keys[0];
+  $('#mathCats').innerHTML = keys.map(k => `<button type="button" class="math-cat ${k === activeSymCat ? 'on' : ''}" data-cat="${esc(k)}">${esc(k)}</button>`).join('');
+  $('#mathSyms').innerHTML = g[activeSymCat].map(x => {
+    x = Array.isArray(x) ? x : [x, x, 0];
+    return `<button type="button" class="math-sym" data-s="${esc(x[1])}" data-b="${x[2] || 0}">${esc(x[0])}</button>`;
+  }).join('');
+}
+
+/* ============ الفروع المتداخلة ومساحة الإجابة ============ */
+const ABJ = sp('أ ب جـ د هـ و ز ح ط ي ك ل م ن س ع ف ص ق ر'), ROM = sp('i ii iii iv v vi vii viii ix x xi xii');
+function labelFor(m, l, n){
+  if(m === 'abj') return l === 0 ? (ABJ[n - 1] || n) + '-' : l === 1 ? fmt(String(n)) + '-' : l === 2 ? '•' : '◦';
+  if(m === 'abc') return l === 0 ? String.fromCharCode(96 + (n - 1) % 26 + 1) + ')' : l === 1 ? fmt(String(n), true) + '.' : l === 2 ? (ROM[n - 1] || n) + '.' : '•';
+  return '';
+}
+function qAns(q){
+  const a = q.ans || {}; let mode = a.mode || S.ansMode;
+  if(q.layout === 'mcq' && !a.mode) mode = 'none';
+  return {mode, n:Math.max(1, Math.min(30, +a.n || +S.ansN || 3)), where:a.where || S.ansWhere};
+}
+function itemMeta(q){
+  const A = qAns(q), it = q.items || [], c = [0,0,0,0];
+  return it.map((x, i) => {
+    const l = Math.min(+x.lvl || 0, 3); c[l]++; for(let k = l + 1; k < 4; k++) c[k] = 0;
+    const nx = it[i + 1], leaf = !nx || (+nx.lvl || 0) <= l;
+    return {it:x, lvl:l, label:labelFor(q.numbering, l, c[l]), ans:(A.mode !== 'none' && A.where === 'item' && leaf && q.layout !== 'mcq' && q.layout !== 'free') ? A : null};
+  });
+}
+function endAns(q){ const A = qAns(q); return A.mode !== 'none' && (A.where === 'end' || q.layout === 'free' || q.layout === 'mcq' || !(q.items || []).length) ? A : null; }
+function ansHTML(mode, n){ return mode === 'lines' ? `<div class="ans-lines">${'<div class="ans-line"></div>'.repeat(n)}</div>` : `<div class="ans-box" style="height:${n * 1.9}em"></div>`; }
+function qTotal(q){
+  const m = num(q.mark); if(m > 0) return m;
+  let t = 0, skip = null;
+  (q.items || []).forEach(it => { const l = +it.lvl || 0; if(skip !== null && l > skip) return; skip = null; const v = num(it.mark); if(v > 0){ t += v; skip = l; } });
+  return t;
+}
+
+/* ============ الحالة ============ */
+const PRESETS = {
+  rtl:{school:'إدارة إعدادية\nالناصرية للبنين',class:'الصف :- ',subject:'المادة :- ',time:'الوقت :- ساعتان',year:'للعام الدراسي ٢٠٢٦-٢٠٢٧',term:'الدور: الأول',note:'ملاحظة الاجابة عن خمسة اسئلة فقط',principal:'مدير المدرسة\nالأستاذ .......................',teacher:'مدرس المادة\nالأستاذ .......................',monthlyTeacher:'مدرس المادة :- ',wish:'تمنياتنا لكم بالنجاح والتوفيق',turnPageText:'إقلب الورقة',titleFinal:'اسئلة الامتحان النهائية',titleMonthly:'امتحان الشهر الأول'},
+  ltr:{school:'High School\nAdministration',class:'Class: ',subject:'Subject: English',time:'Time: 2 Hours',year:'2026 - 2027',term:'First Attempt',note:'Note: Answer five questions only',principal:'Principal\nMr. .................',teacher:'Teacher\nMr. .................',monthlyTeacher:'Teacher: Mr. .........',wish:'Good Luck',turnPageText:'Turn Over',titleFinal:'Final Examination',titleMonthly:'Monthly Exam'}
+};
+const DEFAULTS = Object.assign({
+  mode:'final', copies:1, dir:'rtl', num:'ar',
+  font:"'Amiri','Times New Roman',serif", size:'16.5px',
+  headerColor:'#000000', noteColor:'#991b1b', qTitleColor:'#1e3a8a', qBodyColor:'#000000',
+  border:'frame-double', sep:'q-sep-dotted', logo:null, subjectKey:'general', ansMode:'none', ansN:3, ansWhere:'item', title:PRESETS.rtl.titleFinal
+}, (({titleFinal,titleMonthly,...r}) => r)(PRESETS.rtl));
+let S = {...DEFAULTS};
+let questions = [];
+let editIdx = -1;
+let qImage = null;
+let zoom = 1, autoFit = true;
+let computedPages = [[]];
+let currentPage = 0;
+let activeTab = 'questions';
+const DRAFT_KEY = 'exam_maker_draft_v3';
+const ARCH_KEY = 'exam_maker_archive_v3';
+
+/* ============ إشعارات وحوارات ============ */
+function toast(msg, action){
+  const t = document.createElement('div'); t.className = 'toast';
+  t.innerHTML = `<span>${esc(msg)}</span>`;
+  if(action){ const b = document.createElement('button'); b.type = 'button'; b.textContent = action.label; b.onclick = () => { action.fn(); t.remove(); }; t.appendChild(b); }
+  $('#toasts').appendChild(t);
+  setTimeout(() => t.remove(), action ? 6000 : 2800);
+}
+function dialog({title, msg='', input=false, def='', ok='موافق'}){
+  return new Promise(res => {
+    const box = $('#dlg'), inp = $('#dlgInput');
+    $('#dlgTitle').textContent = title; $('#dlgMsg').textContent = msg; $('#dlgOk').textContent = ok;
+    inp.classList.toggle('hidden', !input); inp.value = def;
+    box.classList.remove('hidden');
+    if(input) setTimeout(() => { inp.focus(); inp.select(); }, 50);
+    const done = v => { box.classList.add('hidden'); cleanup(); res(v); };
+    const onOk = () => done(input ? inp.value.trim() || null : true);
+    const onNo = () => done(input ? null : false);
+    const onKey = e => { if(e.key === 'Enter') onOk(); if(e.key === 'Escape') onNo(); };
+    function cleanup(){ $('#dlgOk').onclick = $('#dlgCancel').onclick = null; document.removeEventListener('keydown', onKey); }
+    $('#dlgOk').onclick = onOk; $('#dlgCancel').onclick = onNo;
+    document.addEventListener('keydown', onKey);
+  });
+}
+
+/* ============ ربط الحقول ============ */
+function hydrate(){
+  $$('[data-k]').forEach(el => { el.value = S[el.dataset.k] ?? ''; });
+  $$('#dirPills button').forEach(b => b.classList.toggle('on', b.dataset.dir === S.dir));
+  $$('#numPills button').forEach(b => b.classList.toggle('on', b.dataset.num === S.num));
+  $$('#sizePills button').forEach(b => b.classList.toggle('on', b.dataset.size === S.size));
+  $$('#borderGrid button').forEach(b => b.classList.toggle('on', b.dataset.border === S.border));
+  $$('#sepGrid button').forEach(b => b.classList.toggle('on', b.dataset.sep === S.sep));
+  const hasLogo = !!S.logo;
+  $('#logoThumb').classList.toggle('hidden', !hasLogo);
+  if(hasLogo) $('#logoPrev').src = S.logo;
+}
+function bindFields(){
+  document.addEventListener('input', e => {
+    const el = e.target; if(!el.dataset || !el.dataset.k) return;
+    S[el.dataset.k] = el.value;
+    if(el.dataset.k === 'dir') onDirChange(); else if(el.dataset.k === 'subjectKey') onSubjectChange(); else render();
+  });
+  document.addEventListener('change', e => {
+    const el = e.target; if(!el.dataset || !el.dataset.k) return;
+    S[el.dataset.k] = el.value;
+    if(el.dataset.k === 'dir') onDirChange(); else if(el.dataset.k === 'subjectKey') onSubjectChange(); else render();
+  });
+
+  $('#dirPills').addEventListener('click', e => {
+    const b = e.target.closest('[data-dir]'); if(!b || S.dir === b.dataset.dir) return;
+    S.dir = b.dataset.dir; onDirChange();
+  });
+  $('#numPills').addEventListener('click', e => {
+    const b = e.target.closest('[data-num]'); if(!b) return;
+    S.num = b.dataset.num; hydrate(); render();
+  });
+  $('#sizePills').addEventListener('click', e => {
+    const b = e.target.closest('[data-size]'); if(!b) return;
+    S.size = b.dataset.size; hydrate(); render();
+  });
+}
+function stepAnsN(d){
+  S.ansN = Math.max(1, Math.min(30, (+S.ansN || 3) + d));
+  hydrate(); render();
+}
+function buildColorGrid(){
+  const fields = [
+    {k:'qTitleColor',l:'عناوين الأسئلة',p:['#000000','#1e3a8a','#991b1b']},
+    {k:'qBodyColor',l:'الفروع والنقاط',p:['#000000','#1e3a8a','#166534']},
+    {k:'headerColor',l:'الترويسة والإطار',p:['#000000','#1e3a8a','#334155']},
+    {k:'noteColor',l:'لون الملاحظة',p:['#000000','#991b1b','#1e3a8a'],show:'final'}
+  ];
+  $('#colorGrid').innerHTML = fields.map(f => `
+    <div class="cf" ${f.show ? `data-show="${f.show}"` : ''}>
+      <label class="f">${f.l}</label>
+      <div class="inline"><input type="color" data-k="${f.k}">
+      ${f.p.map(c => `<span class="sw" style="background:${c}" data-sw="${f.k}" data-c="${c}"></span>`).join('')}</div>
+    </div>`).join('');
+  $('#colorGrid').addEventListener('click', e => {
+    const sw = e.target.closest('[data-sw]'); if(!sw) return;
+    S[sw.dataset.sw] = sw.dataset.c; hydrate(); render();
+  });
+}
+function buildVisualGrids(){
+  const borders = [
+    {v:'none', l:'بدون', css:'border:1px solid var(--border)'},
+    {v:'frame-single', l:'مفرد', css:'border:2px solid var(--text)'},
+    {v:'frame-double', l:'مزدوج', css:'border:4px double var(--text)'},
+    {v:'frame-dashed', l:'متقطع', css:'border:2px dashed var(--text)'}
+  ];
+  $('#borderGrid').innerHTML = borders.map(b =>
+    `<button type="button" class="vis-card" data-border="${b.v}"><span class="vis-frame" style="${b.css}"></span><span>${b.l}</span></button>`
+  ).join('');
+  $('#borderGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-border]'); if(!b) return;
+    S.border = b.dataset.border; hydrate(); render();
+  });
+
+  const seps = [
+    {v:'none', l:'بدون', css:'border-top:1px solid transparent'},
+    {v:'q-sep-dotted', l:'منقط', css:'border-top:2px dotted var(--text)'},
+    {v:'q-sep-dashed', l:'متقطع', css:'border-top:2px dashed var(--text)'},
+    {v:'q-sep-solid', l:'متصل', css:'border-top:2px solid var(--text)'},
+    {v:'q-sep-double', l:'مزدوج', css:'border-top:4px double var(--text)'}
+  ];
+  $('#sepGrid').innerHTML = seps.map(s =>
+    `<button type="button" class="vis-card" data-sep="${s.v}"><span class="vis-sep"><i style="${s.css}"></i></span><span>${s.l}</span></button>`
+  ).join('');
+  $('#sepGrid').addEventListener('click', e => {
+    const b = e.target.closest('[data-sep]'); if(!b) return;
+    S.sep = b.dataset.sep; hydrate(); render();
+  });
+}
+
+/* ============ الوضع والاتجاه ============ */
+function startWith(mode){
+  $('#startup').classList.add('hidden');
+  S.mode = mode;
+  S.title = PRESETS[S.dir][mode === 'monthly' ? 'titleMonthly' : 'titleFinal'];
+  S.copies = mode === 'monthly' ? 2 : 1;
+  S.size = mode === 'monthly' ? '14px' : '16.5px';
+  hydrate(); applyMode();
+}
+function setMode(mode){
+  const isDefTitle = Object.values(PRESETS).some(p => p.titleFinal === S.title || p.titleMonthly === S.title);
+  S.mode = mode;
+  if(isDefTitle) S.title = PRESETS[S.dir][mode === 'monthly' ? 'titleMonthly' : 'titleFinal'];
+  hydrate(); applyMode();
+}
+function applyMode(){
+  updateSymBar();
+  $$('[data-show]').forEach(el => el.classList.toggle('hidden', el.dataset.show !== S.mode));
+  $$('#modeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === S.mode));
+  render();
+}
+function onDirChange(){
+  const from = S.dir === 'ltr' ? 'rtl' : 'ltr', to = S.dir;
+  Object.keys(PRESETS[to]).forEach(k => {
+    if(k.startsWith('title')) return;
+    if(S[k] === PRESETS[from][k]) S[k] = PRESETS[to][k];
+  });
+  if(S.title === PRESETS[from].titleFinal || S.title === PRESETS[from].titleMonthly)
+    S.title = PRESETS[to][S.mode === 'monthly' ? 'titleMonthly' : 'titleFinal'];
+  if(to === 'ltr'){ S.num = 'en'; S.font = "'Times New Roman',serif"; }
+  else { S.num = 'ar'; S.font = "'Amiri','Times New Roman',serif"; }
+  syncSubject();
+  hydrate(); render();
+}
+
+/* ============ بناء الورقة وتقسيم الصفحات الذكي ============ */
+function qHTML(q, posInPage, totalInPage){
+  const tc = q.titleColor || S.qTitleColor, bc = q.bodyColor || S.qBodyColor;
+  const sep = (S.sep !== 'none' && posInPage < totalInPage - 1) ? S.sep : '';
+  const mk = m => m ? `<span class="q-mark" style="color:${tc}">${T(wrapMark(m))}</span>` : '';
+  let body = '';
+  const M = itemMeta(q), E = endAns(q), lb = m => m.label ? `<span class="lbl">${esc(m.label)}</span>` : '';
+  const aH = a => a ? ansHTML(a.mode, a.n) : '';
+  if(q.layout === 'free') body = `<div class="free-text">${R(q.freeText)}</div>`;
+  else if(q.layout === 'mcq') body = `<div class="mcq-grid">${q.items.map(it => `<span class="mcq-item">${R(it.text)}</span>`).join('')}</div>`;
+  else {
+    const mth = q.layout === 'math';
+    body = `<ul class="${mth ? 'math-items' : 'v-items'}">${M.map(m => `<li style="margin-inline-start:${m.lvl * 22}px"><div class="it-row">${mth ? `<span>${lb(m)} <span class="math-expr">${rich(esc(fmt(m.it.text, true)))}</span></span>` : `<span class="q-body">${lb(m)} ${R(m.it.text)}</span>`}${mk(m.it.mark)}</div>${aH(m.ans)}</li>`).join('')}</ul>`;
+  }
+  body += aH(E);
+  const img = q.image ? `<div class="q-img"><img src="${q.image}" style="width:${esc(q.imageWidth || '160px')}" alt=""></div>` : '';
+  return `<div class="question-block ${sep}">
+    <div class="q-head" style="color:${tc}"><div>${T(q.title)}</div><div class="q-mark">${T(wrapMark(q.mark))}</div></div>
+    <div class="q-content" style="color:${bc}"><div class="q-text">${body}</div>${img}</div></div>`;
+}
+
+function pageInnerHTML(qIndices, isFirst, isLast){
+  let head = '', note = '', foot = '';
+  if(isFirst){
+    if(S.mode === 'monthly'){
+      head = `<div class="m-header"><div class="a">${T(S.class)}</div><div class="b">${T(S.title)}</div><div class="c">${T(S.subject)}</div></div><div class="divider"></div>`;
+    } else {
+      head = `<div class="exam-header">
+        <div class="h-start">${S.logo ? `<img class="h-logo" src="${S.logo}" alt="">` : ''}<div class="h-school">${T(S.school)}</div></div>
+        <div class="h-center"><div>${T(S.title)}</div><div>${T(S.year)}</div><div>${T(S.term)}</div></div>
+        <div class="h-end"><div>${T(S.class)}</div><div>${T(S.subject)}</div><div>${T(S.time)}</div></div>
+      </div><div class="divider"></div>`;
+      if(S.note.trim()) note = `<div class="exam-note">${T(S.note)}</div>`;
+    }
+  } else {
+    head = `<div class="cont-header">${S.dir === 'ltr' ? 'Continued' : 'تكملة الأسئلة'}</div><div class="divider"></div>`;
+  }
+
+  if(isLast){
+    if(S.mode === 'monthly'){
+      foot = `<div class="m-footer">${T(S.monthlyTeacher)}</div>`;
+    } else {
+      foot = `<div class="footer-wrap"><div class="footer-row"><div class="footer-box">${T(S.principal)}</div><div class="footer-box">${T(S.teacher)}</div></div><div class="wish">${T(S.wish)}</div></div>`;
+    }
+  } else {
+    const turnTxt = (S.turnPageText ?? '').trim();
+    if(turnTxt) foot = `<div class="turn-page">${T(turnTxt)}</div>`;
+  }
+
+  const qs = qIndices.length
+    ? qIndices.map((idx, pos) => qHTML(questions[idx], pos, qIndices.length)).join('')
+    : `<div class="empty-hint">الورقة فارغة — أضف أسئلتك من تبويب «الأسئلة» أو افتح نموذجاً من الأرشيف</div>`;
+
+  const frame = 'page-frame ' + (S.border !== 'none' ? S.border : '');
+  return `<div class="copy-wrapper"><div class="${frame}"><div class="page-top">${head}${note}<div>${qs}</div></div>${foot}</div></div>`;
+}
+
+function fitsOnPage(qIndices, isFirst, isLast){
+  const box = $('#measureBox');
+  box.innerHTML = `<div class="paper" dir="${S.dir}" style="font-family:${S.font}"><div class="copies-root">${pageInnerHTML(qIndices, isFirst, isLast)}</div></div>`;
+  const frame = box.querySelector('.page-frame');
+  return frame.scrollHeight <= frame.clientHeight + 2;
+}
+
+function paginateQuestions(){
+  if(!questions.length) return [[]];
+  const allIdx = questions.map((_, i) => i);
+  if(fitsOnPage(allIdx, true, true)) return [allIdx];
+
+  const pages = [];
+  let cur = [];
+  for(let i = 0; i < questions.length; i++){
+    const isFirst = pages.length === 0;
+    const candidate = cur.concat(i);
+    if(cur.length === 0 || fitsOnPage(candidate, isFirst, false)){
+      cur = candidate;
+    } else {
+      pages.push(cur);
+      cur = [i];
+    }
+  }
+  if(cur.length) pages.push(cur);
+
+  let guard = 0;
+  while(guard++ < 20){
+    const lastIdx = pages.length - 1;
+    const lastPage = pages[lastIdx];
+    const isFirst = lastIdx === 0;
+    if(fitsOnPage(lastPage, isFirst, true) || lastPage.length <= 1) break;
+    const moved = lastPage.pop();
+    pages.push([moved]);
+  }
+  $('#measureBox').innerHTML = '';
+  return pages;
+}
+
+function render(){
+  const n = +S.copies;
+  const root = document.documentElement.style;
+  root.setProperty('--q-font-size', S.size);
+  root.setProperty('--header-color', S.headerColor);
+  root.setProperty('--note-color', S.noteColor);
+  root.setProperty('--q-title-color', S.qTitleColor);
+  root.setProperty('--q-body-color', S.qBodyColor);
+
+  const holder = $('#holder');
+  let singleOver = false;
+
+  if(n > 1){
+    const allIdx = questions.map((_, i) => i);
+    computedPages = [allIdx];
+    currentPage = 0;
+    const one = pageInnerHTML(allIdx, true, true);
+    holder.innerHTML = `<div class="paper multi copies-${n}" dir="${S.dir}" style="font-family:${S.font}" data-page="0">
+      <div class="copies-root">${Array.from({length:n}, () => one).join('<div class="cut-line"></div>')}</div>
+    </div>`;
+  } else {
+    computedPages = paginateQuestions();
+    if(currentPage >= computedPages.length) currentPage = computedPages.length - 1;
+    if(currentPage < 0) currentPage = 0;
+
+    holder.innerHTML = computedPages.map((qIdxs, pIdx) => {
+      const isFirst = pIdx === 0;
+      const isLast = pIdx === computedPages.length - 1;
+      const hiddenCls = pIdx === currentPage ? '' : ' screen-hidden';
+      return `<div class="paper${hiddenCls}" dir="${S.dir}" style="font-family:${S.font}" data-page="${pIdx}">
+        <div class="copies-root">${pageInnerHTML(qIdxs, isFirst, isLast)}</div>
+      </div>`;
+    }).join('');
+
+    const lastFrame = holder.querySelector(`.paper[data-page="${currentPage}"] .page-frame`);
+    if(lastFrame && lastFrame.scrollHeight > lastFrame.clientHeight + 3) singleOver = true;
+  }
+
+  $$('#copiesSeg button').forEach(b => b.classList.toggle('on', +b.dataset.c === n));
+  $('#sumTitle').textContent = S.title || 'بدون عنوان';
+  $('#sumMode').textContent = S.mode === 'monthly' ? 'شهري / يومي' : 'نهائي';
+  $('#sumSubj').textContent = (SUBJECTS[S.subjectKey] || SUBJECTS.general).ar;
+  $('#navQCount').textContent = fmt(String(questions.length));
+
+  renderPager();
+  renderList();
+  updateTotal();
+  checkOverflow(singleOver);
+  applyZoom();
+  scheduleSave();
+}
+
+function renderPager(){
+  const total = computedPages.length;
+  const pager = $('#pager'), info = $('#pagesInfo'), sumPages = $('#sumPages');
+  if(total <= 1){
+    pager.classList.add('hidden');
+    info.classList.add('hidden');
+    sumPages.classList.add('hidden');
+    return;
+  }
+  pager.classList.remove('hidden');
+  info.classList.remove('hidden');
+  sumPages.classList.remove('hidden');
+  sumPages.textContent = `${fmt(String(total))} صفحات`;
+  info.textContent = S.dir === 'ltr'
+    ? `Page ${currentPage + 1} of ${total}`
+    : `الصفحة ${fmt(String(currentPage + 1))} من ${fmt(String(total))}`;
+
+  $('#prevPageBtn').disabled = currentPage === 0;
+  $('#nextPageBtn').disabled = currentPage === total - 1;
+  $('#pagerNums').innerHTML = computedPages.map((_, i) =>
+    `<button type="button" class="${i === currentPage ? 'on' : ''}" onclick="goPage(${i})">${S.dir === 'ltr' ? 'Page ' + (i + 1) : 'الصفحة ' + fmt(String(i + 1))}</button>`
+  ).join('');
+}
+
+function goPage(idx){
+  if(idx < 0 || idx >= computedPages.length) return;
+  currentPage = idx;
+  $$('#holder .paper').forEach((p, i) => p.classList.toggle('screen-hidden', i !== currentPage));
+  renderPager();
+  applyZoom();
+  $('#stageScroll').scrollTo({top:0, behavior:'smooth'});
+}
+
+function updateTotal(){
+  let total = 0;
+  questions.forEach(q => total += qTotal(q));
+  const b = $('#badge');
+  b.textContent = S.dir === 'ltr' ? `Total: ${total}` : `المجموع: ${fmt(String(total))}`;
+  b.className = 'summary-badge' + ([100,60,50,20,15].includes(total) ? ' perfect' : total > 100 ? ' over' : '');
+}
+function checkOverflow(singleOver){
+  const n = +S.copies;
+  let over = !!singleOver;
+  if(n > 1){
+    over = $$('#holder .copy-wrapper').some(c => c.scrollHeight > c.clientHeight + 3);
+  }
+  $('#warn').classList.toggle('hidden', !over);
+}
+
+/* ============ التكبير ============ */
+function applyZoom(){
+  const paper = $('#holder .paper:not(.screen-hidden)') || $('#holder .paper');
+  const holder = $('#holder'), sc = $('#stageScroll');
+  if(!paper || !sc || sc.clientWidth === 0) return;
+  if(autoFit){
+    const pad = window.innerWidth >= 1024 ? 48 : 28;
+    const w = sc.clientWidth - pad;
+    zoom = Math.max(.32, Math.min(1, w / 793.7));
+  }
+  holder.style.width = (793.7 * zoom) + 'px';
+  holder.style.height = (paper.offsetHeight * zoom) + 'px';
+  paper.style.transform = `scale(${zoom})`;
+  $('#zoomLbl').textContent = Math.round(zoom * 100) + '%';
+}
+function zoomBy(d){ autoFit = false; zoom = Math.max(.28, Math.min(1.6, zoom + d)); applyZoom(); }
+function fitZoom(){ autoFit = true; applyZoom(); }
+
+/* ============ قائمة الأسئلة ============ */
+function renderList(){
+  const el = $('#qList');
+  if(!questions.length){
+    el.innerHTML = `<div class="empty-state">
+      <div class="ic-wrap"><svg class="ic ic-lg" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="12" y1="11" x2="12" y2="17"/><line x1="9" y1="14" x2="15" y2="14"/></svg></div>
+      <h4>لا توجد أسئلة بعد</h4>
+      <p>ابدأ بإضافة أول سؤال لورقتك الامتحانية أو حمّل مثالاً جاهزاً لتجربة التنسيق بسرعة.</p>
+      <div class="acts">
+        <button type="button" class="btn btn-primary" onclick="openNewQuestion()">إضافة سؤال جديد</button>
+        <button type="button" class="btn btn-soft" onclick="loadSample()">✨ تحميل مثال جاهز</button>
+      </div>
+    </div>`;
+    return;
+  }
+  const kinds = {vertical:'نقاط', mcq:'اختيارات', free:'نص حر', math:'رياضيات'};
+  el.innerHTML = questions.map((q, i) => `
+    <div class="qcard ${i === editIdx ? 'editing' : ''}">
+      <div class="qcard-top" data-act="edit" data-i="${i}">
+        <span class="qcard-no">${fmt(String(i + 1))}</span>
+        <div class="qcard-info">
+          <div class="qcard-title">${T(q.title)}</div>
+          <div class="qcard-meta">
+            <span class="chip">${kinds[q.layout]}</span>
+            ${q.mark ? `<span class="chip chip-mark">${T(wrapMark(q.mark))}</span>` : ''}
+            ${q.image ? `<span class="chip chip-img">صورة</span>` : ''}
+          </div>
+        </div>
+      </div>
+      <div class="qcard-acts">
+        <button type="button" class="qact" data-act="up" data-i="${i}" ${i === 0 ? 'disabled' : ''} title="أعلى">↑</button>
+        <button type="button" class="qact" data-act="down" data-i="${i}" ${i === questions.length - 1 ? 'disabled' : ''} title="أسفل">↓</button>
+        <button type="button" class="qact" data-act="dup" data-i="${i}" title="نسخ">⧉</button>
+        <button type="button" class="qact" data-act="edit" data-i="${i}" title="تعديل">✎</button>
+        <button type="button" class="qact del" data-act="del" data-i="${i}" title="حذف">✕</button>
+      </div>
+    </div>`).join('');
+}
+$('#qList').addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if(!b) return;
+  const i = +b.dataset.i;
+  ({up:() => moveQ(i, -1), down:() => moveQ(i, 1), edit:() => editQ(i), dup:() => dupQ(i), del:() => delQ(i)})[b.dataset.act]();
+});
+function moveQ(i, d){ const j = i + d; if(j < 0 || j >= questions.length) return; [questions[i], questions[j]] = [questions[j], questions[i]]; if(editIdx === i) editIdx = j; else if(editIdx === j) editIdx = i; render(); }
+function dupQ(i){ questions.splice(i + 1, 0, JSON.parse(JSON.stringify(questions[i]))); render(); toast('تم نسخ السؤال'); }
+function delQ(i){
+  const removed = questions.splice(i, 1)[0];
+  if(editIdx === i) cancelEdit(); else if(editIdx > i) editIdx--;
+  render();
+  toast('تم حذف السؤال', {label:'تراجع', fn:() => { questions.splice(i, 0, removed); render(); }});
+}
+async function clearAll(){
+  if(!questions.length) return;
+  if(await dialog({title:'تفريغ الورقة', msg:'سيتم حذف جميع الأسئلة من الورقة الحالية. هل أنت متأكد؟', ok:'تفريغ'})){ questions = []; currentPage = 0; cancelEdit(); render(); }
+}
+
+/* ============ نافذة تحرير السؤال & شريط التصدير ============ */
+function openNewQuestion(){
+  cancelEdit(true);
+  $('#qEditorSheet').classList.remove('hidden');
+  onLayoutChange();
+  setTimeout(() => $('#qTitle').focus(), 200);
+}
+function closeQEditor(){
+  $('#qEditorSheet').classList.add('hidden');
+  cancelEdit();
+}
+function openExportSheet(){ $('#exportSheet').classList.remove('hidden'); }
+function closeExportSheet(){ $('#exportSheet').classList.add('hidden'); }
+
+/* حماية لوحة المفاتيح على الهواتف */
+if(window.visualViewport){
+  window.visualViewport.addEventListener('resize', () => {
+    const sheet = $('#qEditorCard');
+    if(!$('#qEditorSheet').classList.contains('hidden')){
+      sheet.style.maxHeight = Math.max(300, window.visualViewport.height - 16) + 'px';
+    }
+  });
+}
+['#qTitle', '#qMark', '#qItems'].forEach(sel => {
+  const el = $(sel);
+  el.addEventListener('focus', () => {
+    setTimeout(() => { try{ el.scrollIntoView({block:'center', behavior:'smooth'}); }catch(e){} }, 280);
+  });
+});
+
+/* شريط الرموز */
+let symTarget = null;
+['#qTitle', '#qItems'].forEach(s => $(s).addEventListener('focus', e => symTarget = e.target));
+$('#mathCats').addEventListener('click', e => {
+  const b = e.target.closest('[data-cat]'); if(!b) return;
+  activeSymCat = b.dataset.cat; updateSymBar();
+});
+$('#mathSyms').addEventListener('click', e => {
+  const b = e.target.closest('[data-s]'); if(!b) return;
+  const ta = symTarget || $('#qItems'), s = b.dataset.s, a = ta.selectionStart ?? ta.value.length;
+  ta.setRangeText(s, a, ta.selectionEnd ?? a, 'end'); ta.focus();
+  ta.selectionStart = ta.selectionEnd = a + s.length - (+b.dataset.b || 0);
+});
+function shiftLines(d){
+  const ta = $('#qItems'), v = ta.value, s = ta.selectionStart, e = ta.selectionEnd;
+  const ls = s > 0 ? v.lastIndexOf('\n', s - 1) + 1 : 0; let le = v.indexOf('\n', e); if(le < 0) le = v.length;
+  const nb = v.slice(ls, le).split('\n').map(l => d > 0 ? '  ' + l : l.replace(/^( {1,2}|\t)/, '')).join('\n');
+  ta.value = v.slice(0, ls) + nb + v.slice(le); ta.focus(); ta.selectionStart = ls; ta.selectionEnd = ls + nb.length;
+}
+$('#qItems').addEventListener('keydown', e => {
+  if(e.key === 'Tab'){ e.preventDefault(); shiftLines(e.shiftKey ? -1 : 1); }
+  else if(e.key === 'Enter' && !e.shiftKey && !e.ctrlKey && $('#qLayout').value !== 'free'){
+    const ta = e.target, v = ta.value, s = ta.selectionStart, ls = s > 0 ? v.lastIndexOf('\n', s - 1) + 1 : 0;
+    const ind = v.slice(ls, s).match(/^[ \t]*/)[0];
+    if(ind){ e.preventDefault(); ta.setRangeText('\n' + ind, s, ta.selectionEnd, 'end'); }
+  }
+});
+const HINTS = {
+  vertical:'كل فرع في سطر. للدرجة: | ثم الدرجة. لفرع داخلي: Tab أو زر «فرع داخلي». كسر: {١/٢} ، أُس: ^{٢} ، دليل: _{٢} ، جذر: √{}',
+  mcq:'كل اختيار في سطر، وتُعرض أفقياً. مثال: أ- القاهرة',
+  free:'اكتب الفقرة أو السطر مباشرة وسيُعرض كما هو.',
+  math:'كل معادلة في سطر (تُعرض من اليسار لليمين). للدرجة: x² + 2x = 0 | ٣ درجات'
+};
+function onLayoutChange(){
+  const l = $('#qLayout').value;
+  $$('#layoutPills button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  updateSymBar();
+  $('#layoutHint').textContent = HINTS[l];
+  const ta = $('#qItems');
+  ta.style.direction = l === 'math' ? 'ltr' : S.dir;
+  ta.style.textAlign = l === 'math' ? 'left' : (S.dir === 'ltr' ? 'left' : 'right');
+}
+$('#layoutPills').addEventListener('click', e => {
+  const b = e.target.closest('[data-l]'); if(!b) return;
+  $('#qLayout').value = b.dataset.l; onLayoutChange();
+});
+$('#qLayout').addEventListener('change', onLayoutChange);
+$('#qCustom').addEventListener('change', e => $('#qColors').classList.toggle('hidden', !e.target.checked));
+
+function downscale(file, maxW, cb){
+  const fr = new FileReader();
+  fr.onload = () => {
+    const img = new Image();
+    img.onload = () => {
+      const r = Math.min(1, maxW / img.width), c = document.createElement('canvas');
+      c.width = img.width * r; c.height = img.height * r;
+      const ctx = c.getContext('2d');
+      const png = file.type === 'image/png';
+      if(!png){ ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, c.width, c.height); }
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      cb(c.toDataURL(png ? 'image/png' : 'image/jpeg', .88));
+    };
+    img.src = fr.result;
+  };
+  fr.readAsDataURL(file);
+}
+$('#qImgInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  downscale(f, 700, d => { qImage = d; showQImg(); });
+});
+function showQImg(){ $('#qImgThumb').classList.toggle('hidden', !qImage); if(qImage) $('#qImgPrev').src = qImage; }
+function clearQImage(){ qImage = null; $('#qImgInput').value = ''; showQImg(); }
+$('#logoInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  downscale(f, 300, d => { S.logo = d; hydrate(); render(); });
+});
+function clearLogo(){ S.logo = null; $('#logoInput').value = ''; hydrate(); render(); }
+
+function parseItems(raw){
+  let prev = -1;
+  return raw.split('\n').filter(l => l.trim()).map(line => {
+    const ind = line.match(/^[\t ]*/)[0].replace(/\t/g, '  ').length;
+    const lvl = Math.min(Math.floor(ind / 2), 3, prev + 1); prev = lvl;
+    const i = line.lastIndexOf('|');
+    if(i >= 0){
+      const tail = line.slice(i + 1).trim();
+      if(tail && /[0-9٠-٩]/.test(tail)) return {text:line.slice(0, i).trim(), mark:tail, lvl};
+    }
+    return {text:line.replace(/\|\s*$/, '').trim(), mark:'', lvl};
+  });
+}
+function resetForm(){
+  ['qTitle','qMark','qItems'].forEach(id => $('#' + id).value = '');
+  $('#qNumbering').value = 'none';
+  ['qAnsMode','qAnsN','qAnsWhere'].forEach(id => $('#' + id).value = '');
+  $('#qCustom').checked = false;
+  $('#qColors').classList.add('hidden');
+  $('#advAcc').classList.remove('open');
+  clearQImage();
+}
+function saveQuestion(){
+  const title = $('#qTitle').value.trim();
+  if(!title){ toast('يرجى كتابة عنوان السؤال أولاً'); $('#qTitle').focus(); return; }
+  const layout = $('#qLayout').value, raw = $('#qItems').value.trim();
+  const custom = $('#qCustom').checked;
+  const q = {
+    title, mark:unwrap($('#qMark').value), layout,
+    freeText: layout === 'free' ? raw : '',
+    items: layout === 'free' ? [] : parseItems(raw),
+    image:qImage, imageWidth:$('#qImgW').value,
+    numbering: $('#qNumbering').value, ans: {mode: $('#qAnsMode').value, n: num($('#qAnsN').value) || '', where: $('#qAnsWhere').value},
+    titleColor: custom ? $('#qCTitle').value : null,
+    bodyColor: custom ? $('#qCBody').value : null
+  };
+  if(editIdx >= 0){ questions[editIdx] = q; toast('تم حفظ التعديل ✓'); }
+  else { questions.push(q); toast('تمت إضافة السؤال ✓'); }
+  $('#qEditorSheet').classList.add('hidden');
+  cancelEdit(true);
+  render();
+}
+function editQ(i){
+  const q = questions[i]; editIdx = i;
+  $('#qTitle').value = q.title; $('#qMark').value = unwrap(q.mark);
+  $('#qLayout').value = q.layout; onLayoutChange();
+  $('#qNumbering').value = q.numbering || 'none';
+  const _a = q.ans || {};
+  $('#qAnsMode').value = _a.mode || ''; $('#qAnsN').value = _a.n || ''; $('#qAnsWhere').value = _a.where || '';
+  $('#qItems').value = q.layout === 'free' ? q.freeText : q.items.map(it => '  '.repeat(it.lvl || 0) + (it.mark ? `${it.text} | ${unwrap(it.mark)}` : it.text)).join('\n');
+  const custom = !!(q.titleColor || q.bodyColor);
+  $('#qCustom').checked = custom; $('#qColors').classList.toggle('hidden', !custom);
+  $('#qCTitle').value = q.titleColor || S.qTitleColor; $('#qCBody').value = q.bodyColor || S.qBodyColor;
+  qImage = q.image || null; showQImg(); $('#qImgW').value = q.imageWidth || '160px';
+  $('#formTitle').textContent = 'تعديل السؤال ' + fmt(String(i + 1));
+  $('#saveQBtn').textContent = 'حفظ التعديل';
+  if(custom || qImage || _a.mode || _a.n || _a.where) $('#advAcc').classList.add('open');
+  $('#qEditorSheet').classList.remove('hidden');
+  renderList();
+}
+function cancelEdit(skipRender){
+  editIdx = -1; resetForm();
+  $('#formTitle').textContent = 'إضافة سؤال';
+  $('#saveQBtn').textContent = 'إضافة السؤال للورقة';
+  if(!skipRender) renderList();
+}
+function loadSample(){
+  const ar = S.dir === 'rtl';
+  questions.push(
+    {title: ar ? 'س١ : اختر الإجابة الصحيحة :' : 'Q1: Choose the correct answer:', mark: ar ? '١٠ درجات' : '10 marks', layout:'mcq', freeText:'', items: ar ? [{text:'أ- القاهرة',mark:''},{text:'ب- بغداد',mark:''},{text:'ج- دمشق',mark:''},{text:'د- عمّان',mark:''}] : [{text:'a) Cairo',mark:''},{text:'b) Baghdad',mark:''},{text:'c) Damascus',mark:''},{text:'d) Amman',mark:''}], image:null, imageWidth:'160px', titleColor:null, bodyColor:null},
+    {title: ar ? 'س٢ : علل ما يأتي :' : 'Q2: Explain the following:', mark: ar ? '١٠ درجات' : '10 marks', layout:'vertical', freeText:'', items: ar ? [{text:'١- ...........................................',mark:'٥ درجات'},{text:'٢- ...........................................',mark:'٥ درجات'}] : [{text:'1- ...........................................',mark:'5 marks'},{text:'2- ...........................................',mark:'5 marks'}], image:null, imageWidth:'160px', titleColor:null, bodyColor:null},
+    {title: ar ? 'س٣ : أجب عما يأتي :' : 'Q3: Answer the following:', mark: ar ? '١٠ درجات' : '10 marks', layout:'vertical', numbering: ar ? 'abj' : 'abc', freeText:'', items: [{text: ar ? 'عرّف ما يأتي :' : 'Define:', mark:'', lvl:0}, {text: ar ? 'التبخر' : 'Evaporation', mark: ar ? '٣ درجات' : '3 marks', lvl:1}, {text: ar ? 'التكثف' : 'Condensation', mark: ar ? '٣ درجات' : '3 marks', lvl:1}, {text: ar ? 'احسب : {١/٢} + {١/٤}' : 'Calculate: {1/2} + {1/4}', mark: ar ? '٤ درجات' : '4 marks', lvl:0}], ans:{mode:'lines', n:2, where:'item'}, image:null, imageWidth:'160px', titleColor:null, bodyColor:null}
+  );
+  render();
+  toast('تمت إضافة مثال سريع ✓');
+}
+
+/* ============ التبويبات ============ */
+function switchTab(t){
+  activeTab = t;
+  const isDesktop = window.innerWidth >= 1024;
+  $$('#tabs .bnav-btn').forEach(b => b.classList.toggle('on', b.dataset.t === t));
+
+  if(isDesktop && t === 'preview'){
+    t = 'questions';
+    activeTab = 'questions';
+    $$('#tabs .bnav-btn').forEach(b => b.classList.toggle('on', b.dataset.t === 'questions'));
+  }
+
+  if(!isDesktop){
+    const showPreview = t === 'preview';
+    $('#mainPanel').classList.toggle('hidden', showPreview);
+    $('#viewPreview').classList.toggle('on', showPreview);
+    if(showPreview){
+      autoFit = true;
+      setTimeout(fitZoom, 30);
+    }
+  } else {
+    $('#mainPanel').classList.remove('hidden');
+    $('#viewPreview').classList.add('on');
+  }
+
+  if(t !== 'preview'){
+    $$('.tab').forEach(s => s.classList.toggle('on', s.id === 'tab-' + t));
+  }
+  $('#fabAdd').classList.toggle('hidden', t !== 'questions');
+}
+$('#tabs').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if(b) switchTab(b.dataset.t); });
+$('#modeSeg').addEventListener('click', e => { const b = e.target.closest('[data-v]'); if(b) setMode(b.dataset.v); });
+$('#copiesSeg').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if(b){ S.copies = +b.dataset.c; render(); } });
+
+function setThemeIcon(dark){
+  $('#themeIcon').innerHTML = dark
+    ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/>'
+    : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+}
+$('#themeBtn').addEventListener('click', () => {
+  const dark = document.body.dataset.theme !== 'dark';
+  document.body.dataset.theme = dark ? 'dark' : 'light';
+  setThemeIcon(dark);
+  try{ localStorage.setItem('exam_maker_theme', dark ? 'dark' : 'light'); }catch(e){}
+});
+
+/* ============ الحفظ التلقائي ============ */
+let saveTimer;
+function scheduleSave(){
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(() => { try{ localStorage.setItem(DRAFT_KEY, JSON.stringify({S, questions})); }catch(e){} }, 500);
+}
+
+/* ============ الأرشيف ============ */
+const LEGACY = {examMode:'mode', copiesCount:'copies', pageDir:'dir', fontFamily:'font', fontSize:'size', numSystem:'num', pageBorder:'border', questionSep:'sep'};
+function normalize(rec){
+  if(rec.v === 3) return rec;
+  const old = rec.settings || {}, s = {};
+  Object.keys(old).forEach(k => { s[LEGACY[k] || k] = old[k]; });
+  s.copies = +s.copies || 1; s.logo = rec.logo || null;
+  const qs = (rec.questions || []).map(q => ({...q,
+    titleColor: q.titleColor && q.titleColor !== s.qTitleColor ? q.titleColor : null,
+    bodyColor: q.bodyColor && q.bodyColor !== s.qBodyColor ? q.bodyColor : null}));
+  return {id:rec.id, name:rec.name, date:rec.date, v:3, settings:s, questions:qs};
+}
+function getArchive(){
+  try{
+    let a = JSON.parse(localStorage.getItem(ARCH_KEY) || 'null');
+    if(!a){ const old = JSON.parse(localStorage.getItem('exam_maker_archive_v2') || '[]'); a = old.map(normalize); if(a.length) localStorage.setItem(ARCH_KEY, JSON.stringify(a)); }
+    return a || [];
+  }catch(e){ return []; }
+}
+async function saveToArchive(){
+  if(!questions.length){ toast('لا يمكن حفظ ورقة فارغة'); return; }
+  const def = `${S.subject.replace(/المادة :-|Subject:/g, '').trim() || 'أسئلة'} - ${S.title}`.trim();
+  const name = await dialog({title:'حفظ في الأرشيف', msg:'أدخل اسماً لهذا النموذج:', input:true, def, ok:'حفظ'});
+  if(!name) return;
+  const a = getArchive();
+  a.unshift({id:Date.now(), name, date:new Date().toLocaleDateString('ar-IQ'), v:3, settings:JSON.parse(JSON.stringify(S)), questions:JSON.parse(JSON.stringify(questions))});
+  try{ localStorage.setItem(ARCH_KEY, JSON.stringify(a)); renderArchive(); toast('تم الحفظ في الأرشيف ✓'); }
+  catch(e){ toast('تعذر الحفظ: حجم الصور كبير على ذاكرة المتصفح'); }
+}
+async function loadRecord(id){
+  const rec = getArchive().find(r => r.id === id); if(!rec) return;
+  if(questions.length && !await dialog({title:'فتح نموذج', msg:'سيتم استبدال الأسئلة الحالية بالنموذج المحفوظ. متابعة؟', ok:'فتح'})) return;
+  S = {...DEFAULTS, ...rec.settings}; questions = JSON.parse(JSON.stringify(rec.questions)); currentPage = 0;
+  $('#startup').classList.add('hidden'); cancelEdit(true); hydrate(); applyMode(); toast('تم فتح النموذج ✓');
+  switchTab('questions');
+}
+async function deleteRecord(id){
+  if(!await dialog({title:'حذف النموذج', msg:'سيُحذف هذا النموذج من الأرشيف نهائياً.', ok:'حذف'})) return;
+  localStorage.setItem(ARCH_KEY, JSON.stringify(getArchive().filter(r => r.id !== id))); renderArchive();
+}
+function renderArchive(){
+  const q = ($('#archiveSearch')?.value || '').trim().toLowerCase();
+  const a = getArchive().filter(r => !q || (r.name || '').toLowerCase().includes(q) || (r.date || '').toLowerCase().includes(q));
+  const el = $('#archiveList');
+  if(!a.length){ el.innerHTML = `<div class="hint" style="text-align:center;padding:18px 8px">${q ? 'لا توجد نتائج مطابقة للبحث' : 'الأرشيف فارغ حالياً'}</div>`; return; }
+  el.innerHTML = a.map(r => `<div class="arch-card"><div class="arch-info"><b>${esc(r.name)}</b><small>${esc(r.date)} • ${fmt(String(r.questions.length))} أسئلة</small></div>
+    <div class="arch-acts"><button type="button" class="btn btn-ok btn-sm" data-ar="open" data-id="${r.id}">فتح</button><button type="button" class="btn btn-danger btn-sm" data-ar="del" data-id="${r.id}">حذف</button></div></div>`).join('');
+}
+$('#archiveList').addEventListener('click', e => {
+  const b = e.target.closest('[data-ar]'); if(!b) return;
+  (b.dataset.ar === 'open' ? loadRecord : deleteRecord)(+b.dataset.id);
+});
+function download(blob, name){ const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1500); }
+function exportArchive(){
+  const a = getArchive(); if(!a.length){ toast('الأرشيف فارغ'); return; }
+  download(new Blob([JSON.stringify(a)], {type:'application/json'}), `ارشيف_الاسئلة_${new Date().toISOString().slice(0,10)}.json`);
+}
+$('#importInput').addEventListener('change', e => {
+  const f = e.target.files[0]; if(!f) return;
+  const fr = new FileReader();
+  fr.onload = () => {
+    try{
+      const imp = JSON.parse(fr.result); if(!Array.isArray(imp)) throw 0;
+      const cur = getArchive(), ids = new Set(cur.map(r => r.id));
+      const add = imp.map(normalize).filter(r => !ids.has(r.id));
+      localStorage.setItem(ARCH_KEY, JSON.stringify([...add, ...cur])); renderArchive();
+      toast(`تم استيراد ${fmt(String(add.length))} نموذج ✓`);
+    }catch(err){ toast('الملف غير صالح'); }
+  };
+  fr.readAsText(f); e.target.value = '';
+});
+
+/* ============ محرك التقاط الصفحات النظيف (مطابق 100% للمعاينة) ============ */
+async function waitImages(root){
+  const imgs = [...root.querySelectorAll('img')];
+  await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(r => { img.onload = img.onerror = r; })));
+}
+function nextFrame(){ return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); }
+
+async function renderAllPagesToCanvases(msg){
+  const overlay = $('#exportOverlay'), msgEl = $('#exportMsg');
+  msgEl.textContent = msg;
+  overlay.classList.remove('hidden');
+
+  const sandbox = document.createElement('div');
+  sandbox.id = 'exportSandbox';
+  document.body.appendChild(sandbox);
+
+  const papers = $$('#holder .paper');
+  const canvases = [];
+  try{
+    if(document.fonts && document.fonts.ready) await document.fonts.ready;
+    for(let i = 0; i < papers.length; i++){
+      if(papers.length > 1) msgEl.textContent = `${msg} (${fmt(String(i + 1))} / ${fmt(String(papers.length))})`;
+      const clone = papers[i].cloneNode(true);
+      clone.classList.remove('screen-hidden');
+      clone.querySelectorAll('.empty-hint').forEach(el => el.remove());
+      clone.style.position = 'relative';
+      clone.style.top = '0';
+      clone.style.left = '0';
+      clone.style.transform = 'none';
+      clone.style.boxShadow = 'none';
+      clone.style.margin = '0';
+      clone.style.width = '210mm';
+      clone.style.height = '297mm';
+      clone.style.background = '#fff';
+
+      sandbox.innerHTML = '';
+      sandbox.appendChild(clone);
+      await waitImages(clone);
+      await nextFrame();
+
+      const w = clone.offsetWidth, h = clone.offsetHeight;
+      const canvas = await html2canvas(clone, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        width: w,
+        height: h,
+        windowWidth: w,
+        windowHeight: h,
+        scrollX: 0,
+        scrollY: 0,
+        x: 0,
+        y: 0
+      });
+      canvases.push(canvas);
+    }
+    return canvases;
+  } finally {
+    sandbox.remove();
+    overlay.classList.add('hidden');
+  }
+}
+
+async function exportImage(){
+  if(typeof html2canvas === 'undefined'){ toast('مكتبة الصور غير محمّلة — تحقق من الاتصال'); return; }
+  try{
+    const canvases = await renderAllPagesToCanvases('جاري تجهيز الصور…');
+    for(let i = 0; i < canvases.length; i++){
+      await new Promise(res => canvases[i].toBlob(b => {
+        const fname = canvases.length > 1 ? `اسئلة_الامتحان_صفحة_${i + 1}.png` : 'اسئلة_الامتحان.png';
+        download(b, fname);
+        setTimeout(res, 180);
+      }, 'image/png'));
+    }
+    toast('تم تصدير الصورة بنجاح ✓');
+  } catch(e){ toast('تعذر إنشاء الصورة'); }
+}
+
+async function exportPDF(){
+  if(typeof html2canvas === 'undefined' || typeof html2pdf === 'undefined'){ toast('مكتبة PDF غير محمّلة — تحقق من الاتصال'); return; }
+  try{
+    const canvases = await renderAllPagesToCanvases('جاري تجهيز ملف PDF…');
+    const JsPDF = (window.jspdf && window.jspdf.jsPDF) || (typeof window.jsPDF === 'function' ? window.jsPDF : null);
+    let pdf;
+    if(JsPDF){
+      pdf = new JsPDF({unit:'mm', format:'a4', orientation:'portrait', compress:true});
+    } else {
+      const dummy = document.createElement('div');
+      dummy.style.width = '1px'; dummy.style.height = '1px';
+      pdf = await html2pdf().set({margin:0, jsPDF:{unit:'mm', format:'a4', orientation:'portrait'}}).from(dummy).toPdf().get('pdf');
+    }
+    canvases.forEach((canvas, i) => {
+      if(i > 0) pdf.addPage('a4', 'portrait');
+      const imgData = canvas.toDataURL('image/jpeg', 0.96);
+      pdf.addImage(imgData, 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+    });
+    pdf.save('اسئلة_الامتحان.pdf');
+    toast('تم تصدير ملف PDF بنجاح ✓');
+  } catch(e){ toast('تعذر إنشاء PDF'); }
+}
+
+/* ============ تصدير Word (مطابق لتنسيق A4 والإطار والتذييل والصور) ============ */
+function buildMHTMLDoc(html){
+  const parts = [];
+  let idx = 0;
+  const replaced = html.replace(/src="(data:(image\/[a-zA-Z0-9.+-]+);base64,([^"]+))"/g, (_, full, mime, b64) => {
+    const ext = mime.includes('png') ? 'png' : 'jpg';
+    const loc = `file:///C:/exam_assets/img_${idx++}.${ext}`;
+    parts.push({loc, mime, b64});
+    return `src="${loc}"`;
+  });
+  if(!parts.length) return new Blob(['\ufeff' + html], {type:'application/msword;charset=utf-8'});
+
+  const bound = '----=_NextPart_ExamMaker_001';
+  let mht = `MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary="${bound}"\r\n\r\n`;
+  mht += `--${bound}\r\nContent-Location: file:///C:/exam_assets/index.htm\r\nContent-Transfer-Encoding: 8bit\r\nContent-Type: text/html; charset="utf-8"\r\n\r\n`;
+  mht += '\ufeff' + replaced + '\r\n\r\n';
+  parts.forEach(p => {
+    const wrapped = p.b64.replace(/(.{76})/g, '$1\r\n');
+    mht += `--${bound}\r\nContent-Location: ${p.loc}\r\nContent-Transfer-Encoding: base64\r\nContent-Type: ${p.mime}\r\n\r\n${wrapped}\r\n\r\n`;
+  });
+  mht += `--${bound}--`;
+  return new Blob([mht], {type:'application/msword'});
+}
+
+function exportWord(){
+  const n = +S.copies, dir = S.dir, st = dir === 'ltr' ? 'left' : 'right', en = dir === 'ltr' ? 'right' : 'left';
+  const hc = S.headerColor;
+  const bd = {none:'none', 'frame-single':`1.5pt solid ${hc}`, 'frame-double':`3.5pt double ${hc}`, 'frame-dashed':`1.5pt dashed ${hc}`}[S.border];
+  const sp = {none:'none', 'q-sep-dotted':`1.2pt dotted ${hc}`, 'q-sep-dashed':`1.2pt dashed ${hc}`, 'q-sep-solid':`1.2pt solid ${hc}`, 'q-sep-double':`2.5pt double ${hc}`}[S.sep];
+  const br = s => T(s).replace(/\n/g, '<br>');
+  const basePx = parseFloat(S.size) || 16.5;
+  const noteSize = (basePx + 0.5) + 'px';
+  const mathSize = (basePx + 1) + 'px';
+  const pageMargin = n > 1 ? '6mm 10mm' : '8mm 10mm';
+  const framePad = n > 1 ? '3.5mm 6mm' : '7mm 9mm';
+  const frameH = n === 1 ? '279mm' : (n === 2 ? '134mm' : '87mm');
+  const qGap = n > 1 ? '4px' : '9px';
+  const qPad = n > 1 ? '4px' : '7px';
+  const qLineH = n > 1 ? '1.32' : '1.5';
+  const ansH = n > 1 ? '1.5em' : '1.9em';
+
+  const head = `<html xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40">
+<head><meta charset="utf-8"><title>اسئلة الامتحان</title>
+<!--[if gte mso 9]><xml><w:WordDocument><w:View>Print</w:View><w:Zoom>100</w:Zoom><w:DoNotOptimizeForBrowser/></w:WordDocument></xml><![endif]-->
+<style>
+  @page WordSection1{size:210mm 297mm;margin:${pageMargin};mso-header-margin:0mm;mso-footer-margin:0mm;mso-paper-source:0}
+  div.WordSection1{page:WordSection1}
+  body{margin:0;padding:0;font-family:${S.font.replace(/"/g, "'")};font-size:${S.size};direction:${dir};text-align:${st};color:${hc}}
+  table{width:100%;border-collapse:collapse;mso-table-lspace:0pt;mso-table-rspace:0pt}
+  td{font-family:${S.font.replace(/"/g, "'")}}
+  .frame-tbl{width:100%;border:${bd};border-collapse:collapse;table-layout:fixed}
+  .start{text-align:${st}}.center{text-align:center}.end{text-align:${en}}.bold{font-weight:bold}
+  .div-line{border-bottom:1.5pt dotted ${hc};margin:${n > 1 ? '3px 0 5px' : '6px 0 8px'};font-size:1pt;line-height:1pt;height:1pt}
+  .note{text-align:center;text-decoration:underline;font-weight:bold;font-size:${noteSize};margin:0 0 10px 0;color:${S.noteColor}}
+  .q-wrap{margin-bottom:${qGap};padding-bottom:${qPad};font-size:${S.size};line-height:${qLineH}}
+  .q-wrap.sep{border-bottom:${sp}}
+  .q-wrap.last{border-bottom:none;margin-bottom:0;padding-bottom:0}
+  .math{direction:ltr;text-align:left;font-family:'Times New Roman',serif;font-size:${mathSize};font-weight:bold}
+  .cut{border-top:1.2pt dashed #64748b;margin:3mm 0;text-align:center;font-size:10pt;color:#64748b;line-height:1}
+</style></head><body><div class="WordSection1">`;
+
+  function buildWordPage(qIdxs, isFirst, isLast){
+    let topHtml = '';
+    if(isFirst){
+      if(S.mode === 'monthly'){
+        topHtml += `<table style="color:${hc};font-size:15.5px;line-height:1.4"><tr>
+          <td class="start bold" style="width:30%">${T(S.class)}</td>
+          <td class="center bold" style="width:40%;font-size:16.5px">${T(S.title)}</td>
+          <td class="end bold" style="width:30%">${T(S.subject)}</td></tr></table><div class="div-line">&nbsp;</div>`;
+      } else {
+        const schoolCell = S.logo
+          ? `<table><tr><td style="width:56px;vertical-align:top;padding-${en}:6px"><img src="${S.logo}" width="50" height="50" style="width:50px;height:50px"></td><td class="start bold" style="vertical-align:top;font-size:15.5px;line-height:1.5;color:${hc}">${br(S.school)}</td></tr></table>`
+          : `<span class="bold">${br(S.school)}</span>`;
+        topHtml += `<table style="color:${hc};font-size:15.5px;line-height:1.5"><tr>
+          <td class="start bold" style="width:34%;vertical-align:top">${schoolCell}</td>
+          <td class="center bold" style="width:36%;vertical-align:top">${T(S.title)}<br>${T(S.year)}<br>${T(S.term)}</td>
+          <td class="start bold" style="width:30%;vertical-align:top;padding-${st}:12px">${T(S.class)}<br>${T(S.subject)}<br>${T(S.time)}</td>
+        </tr></table><div class="div-line">&nbsp;</div>`;
+        if(S.note.trim()) topHtml += `<div class="note">${T(S.note)}</div>`;
+      }
+    } else {
+      topHtml += `<div class="center bold" style="font-size:17px;line-height:1.4;margin-bottom:4px;color:${hc}">${S.dir === 'ltr' ? 'Continued' : 'تكملة الأسئلة'}</div><div class="div-line">&nbsp;</div>`;
+    }
+
+    qIdxs.forEach((qIdx, pos) => {
+      const q = questions[qIdx];
+      const tc = q.titleColor || S.qTitleColor, bc = q.bodyColor || S.qBodyColor;
+      const isLastQ = pos === qIdxs.length - 1;
+      const cls = 'q-wrap' + (isLastQ ? ' last' : (S.sep !== 'none' ? ' sep' : ''));
+      const mk = m => m ? `<td class="end bold" style="width:85px;vertical-align:top;white-space:nowrap;color:${tc};font-size:${S.size}">${T(wrapMark(m))}</td>` : `<td style="width:1px"></td>`;
+      const W = s => rich(T(s), true), M = itemMeta(q), E = endAns(q);
+      const wa = a => !a ? '' : a.mode === 'lines'
+        ? `<div style="padding-${st}:12px;margin:1px 0 3px">${`<p style="border-bottom:1.2pt dotted #475569;margin:0;height:${ansH};line-height:${ansH};font-size:${S.size}">&nbsp;</p>`.repeat(a.n)}</div>`
+        : `<div style="padding-${st}:12px;margin:3px 0 5px"><table style="border:1.2pt solid #475569"><tr><td style="height:${(a.n * 1.9).toFixed(1)}em">&nbsp;</td></tr></table></div>`;
+
+      topHtml += `<div class="${cls}">`;
+      topHtml += `<table style="color:${tc};font-size:${S.size};line-height:${qLineH}"><tr><td class="start bold">${T(q.title)}</td><td class="end bold" style="width:85px;white-space:nowrap">${T(wrapMark(q.mark))}</td></tr></table>`;
+      topHtml += `<table style="color:${bc};font-size:${S.size};line-height:${qLineH};margin-top:2px"><tr><td style="vertical-align:top">`;
+
+      if(q.layout === 'free'){
+        topHtml += `<p style="margin:0;padding-${st}:15px;color:${bc};font-size:${S.size};line-height:${qLineH}">${W(q.freeText).replace(/\n/g, '<br>')}</p>`;
+      } else if(q.layout === 'mcq'){
+        const cols = q.items.map(it => `<td class="start bold" style="padding-${en}:14px;color:${bc};font-size:${S.size}">${W(it.text)}</td>`).join('');
+        topHtml += `<table style="margin-top:3px;padding-${st}:15px"><tr>${cols}</tr></table>`;
+      } else {
+        const mth = q.layout === 'math';
+        topHtml += `<table>${M.map(m => {
+          const pd = `padding-${st}:${15 + m.lvl * 22}px;padding-bottom:3px;vertical-align:top;color:${bc};font-size:${S.size};line-height:${qLineH}`;
+          const lblHtml = m.label ? `<span class="bold">${esc(m.label)}</span> ` : '';
+          const bodyHtml = mth
+            ? `${lblHtml}<span class="math">${rich(esc(fmt(m.it.text, true)), true)}</span>`
+            : `${lblHtml}${W(m.it.text)}`;
+          return `<tr><td style="${pd}">${bodyHtml}</td>${mk(m.it.mark)}</tr>` + (m.ans ? `<tr><td colspan="2" style="padding-${st}:${15 + m.lvl * 22}px">${wa(m.ans)}</td></tr>` : '');
+        }).join('')}</table>`;
+      }
+      topHtml += wa(E);
+      topHtml += '</td>';
+      if(q.image){
+        const imgW = parseInt(q.imageWidth) || 150;
+        const maxH = n > 1 ? 75 : 140;
+        topHtml += `<td style="width:${imgW + 14}px;text-align:${en};vertical-align:top;padding-${st}:12px"><img src="${q.image}" width="${imgW}" style="width:${imgW}px;max-height:${maxH}px;border:1px solid #cbd5e1;padding:2px"></td>`;
+      }
+      topHtml += '</tr></table></div>';
+    });
+
+    let footHtml = '';
+    if(isLast){
+      if(S.mode === 'monthly'){
+        footHtml = `<div class="end bold" style="font-size:${n > 1 ? '13.5px' : '15px'};color:${hc}">${T(S.monthlyTeacher)}</div>`;
+      } else {
+        footHtml = `<table style="color:${hc};font-size:15.5px;line-height:1.5"><tr>
+          <td class="center bold" style="width:35%;vertical-align:bottom">${br(S.principal)}</td>
+          <td style="width:30%"></td>
+          <td class="center bold" style="width:35%;vertical-align:bottom">${br(S.teacher)}</td>
+        </tr></table>${S.wish.trim() ? `<div class="center bold" style="font-size:15px;margin-top:6px;color:${hc}">${T(S.wish)}</div>` : ''}`;
+      }
+    } else {
+      const turnTxt = (S.turnPageText ?? '').trim();
+      if(turnTxt) footHtml = `<div class="end bold" style="font-size:15.5px;color:${hc}">${T(turnTxt)}</div>`;
+    }
+
+    return `<table class="frame-tbl" cellpadding="0" cellspacing="0" style="height:${frameH}">
+      <tr><td style="vertical-align:top;padding:${framePad};padding-bottom:2mm">${topHtml}</td></tr>
+      <tr style="height:1%"><td style="vertical-align:bottom;padding:${framePad};padding-top:2mm">${footHtml}</td></tr>
+    </table>`;
+  }
+
+  let body = '';
+  if(n > 1){
+    const one = buildWordPage(questions.map((_, i) => i), true, true);
+    body = Array.from({length:n}, () => one).join('<div class="cut">✂ ------------------------------------------------------------ ✂</div>');
+  } else {
+    body = computedPages.map((qIdxs, pIdx) => buildWordPage(qIdxs, pIdx === 0, pIdx === computedPages.length - 1))
+      .join('<span style="font-size:1pt;line-height:1pt;mso-special-character:line-break;page-break-before:always">&nbsp;</span>');
+  }
+
+  const fullHtml = head + body + '</div></body></html>';
+  download(buildMHTMLDoc(fullHtml), 'اسئلة_الامتحان.doc');
+  toast('تم تصدير ملف Word بنجاح ✓');
+}
+
+/* ============ التشغيل ============ */
+(function init(){
+  $('#subjectSel').innerHTML = Object.entries(SUBJECTS).map(([k, v]) => `<option value="${k}">${k === 'general' ? 'عام (بدون رموز خاصة)' : v.ar}</option>`).join('');
+  buildColorGrid();
+  buildVisualGrids();
+  bindFields();
+  onLayoutChange();
+  try{
+    if(localStorage.getItem('exam_maker_theme') === 'dark'){
+      document.body.dataset.theme = 'dark';
+      setThemeIcon(true);
+    }
+  }catch(e){}
+  let restored = false;
+  try{
+    const d = JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null');
+    if(d && d.S){ S = {...DEFAULTS, ...d.S}; questions = d.questions || []; restored = true; }
+  }catch(e){}
+  hydrate(); applyMode(); renderArchive();
+  if(restored){ $('#startup').classList.add('hidden'); toast('تم استرجاع آخر عمل لك تلقائياً'); }
+  window.addEventListener('resize', () => {
+    switchTab(activeTab);
+    if(autoFit) applyZoom();
+  });
+  document.fonts && document.fonts.ready.then(() => { render(); });
+})();
+</script>
+</body>
+</html>
